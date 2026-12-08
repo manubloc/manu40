@@ -143,13 +143,8 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(o.rot ?? -0.02);
-    ctx.font = `${o.weight || 700} ${size * DPR}px Caveat, "Segoe Print", cursive`;
-    ctx.textAlign = o.align || "center";
-    ctx.textBaseline = "middle";
-    ctx.globalAlpha = o.alpha ?? 1;
-    if (o.halo) { ctx.lineWidth = 6 * DPR; ctx.strokeStyle = PAPER; ctx.lineJoin = "round"; ctx.strokeText(str, 0, 0); }
-    ctx.fillStyle = o.color || INK;
-    ctx.fillText(str, 0, 0);
+    window.Hand.draw(ctx, str, 0, 0, size * DPR * 0.86, { align: o.align || "center", weight: o.weight || 700, color: o.color || INK,
+      alpha: o.alpha ?? 1, halo: o.halo, haloColor: PAPER, dpr: DPR, boil, amp: 0.8 });
     ctx.restore();
   }
 
@@ -181,6 +176,25 @@
     drawRange(nearRange, 0.22, 0.68, "#86847f", 1.4, true);
   }
 
+  function treeBase(t) {
+    return t.layer === -1 ? frontY(t.x) : t.layer === 3 ? ridgeY(t.x) : groundY(t.x) + [0, 3.2, 6.5][t.layer];
+  }
+  const bx0 = t => w2s(t.x, treeBase(t));
+  // kahler Laubbaum im Winter: Stamm + verzweigte Äste
+  function drawBareTree(t, base, shade, scl, L) {
+    const [bx, by] = base, r = mulberry32(t.seed + 3);
+    const h = 5.6 * S * scl, o = { color: shade, amp: 0.4 };
+    let key = t.seed;
+    const branch = (x, y, ang, len, w, depth) => {
+      const x2 = x + Math.cos(ang) * len, y2 = y - Math.sin(ang) * len;
+      const mx = (x + x2) / 2 + (r() - 0.5) * len * 0.15, my = (y + y2) / 2 + (r() - 0.5) * len * 0.15;
+      sline([[x, y], [mx, my], [x2, y2]], key++, { ...o, w });
+      if (depth <= 0) return;
+      const n = depth > 2 ? 2 : 2 + (r() < 0.5 ? 1 : 0);
+      for (let i = 0; i < n; i++) branch(x2, y2, ang + (i - (n - 1) / 2) * (0.5 + r() * 0.35) + (r() - 0.5) * 0.2, len * (0.62 + r() * 0.12), Math.max(0.8, w * 0.7), depth - 1);
+    };
+    branch(bx, by + 1, Math.PI / 2 + (r() - 0.5) * 0.1, h * 0.38, [2.2, 1.8, 1.4][L] || 1.2, L <= 1 ? 4 : 3);
+  }
   function drawTree(t) {
     const L = t.layer + 1; // -1..3 -> 0..4
     const shade = ["#161616", "#161616", "#5f5d59", "#9a9893", "#bcbab4"][L];
@@ -188,6 +202,7 @@
     const gy = t.layer === -1 ? frontY(t.x) : t.layer === 3 ? ridgeY(t.x) : groundY(t.x) + [0, 3.2, 6.5][t.layer];
     const [bx, by] = w2s(t.x, gy);
     const r = mulberry32(t.seed);
+    if (t.seed % 6 === 5 && L <= 2) return drawBareTree(t, bx0(t), shade, scl, L);
     const kind = t.seed % 3;                 // 0 = klassische Tanne, 1 = schlanke Fichte, 2 = breite, kleine Tanne
     const hMul = [1, 1.25, 0.8][kind], wMul = [1, 0.7, 1.25][kind];
     const h = 6.2 * S * scl * hMul, wdt = 2.6 * S * scl * wMul;
@@ -599,7 +614,7 @@
     if (state === "teaser") {
       text("Post für dich!", cx, 12 * u, sz(46), { rot: -0.035, halo: true });
       text("Du bist eingeladen …", cx, 21 * u, sz(28), { weight: 600, rot: -0.02, halo: true });
-      text("tippe, um mehr zu erfahren", cx, 29.5 * u, sz(22), { weight: 600, alpha: pulse, halo: true, rot: 0.01 });
+      text("tippe, um mehr zu erfahren", cx, 30 * u, sz(27), { weight: 600, alpha: 0.45 + 0.55 * pulse, halo: true, rot: 0.01 });
       return;
     }
     if (state === "ready") {

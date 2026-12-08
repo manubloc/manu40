@@ -9,6 +9,13 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Einstrich-Handschrift (hand.js): Strichstärke bleibt bei jeder Größe gleich */
+.hw { display: inline-block; white-space: nowrap; line-height: 1; margin-right: .14em; }
+.hw svg { overflow: visible; }
+.hw path { fill: none; stroke: currentColor; stroke-width: var(--hw, 1.5px); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hw-fb { font-family: var(--hand); }
+h1, h2, b, strong, .facts dd, .sk-btn, .pt, .rp-rank b, .pod .who, .pod .blk, .stats b, .g .nm, .stepper output { --hw: 2.2px; }
+h1 { --hw: 2.6px; }
 html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg);
