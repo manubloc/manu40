@@ -102,18 +102,35 @@ begin
   end if;
   return json_build_object(
     'guests', coalesce((select json_agg(json_build_object(
-        'name', g.name, 'attending', g.attending, 'persons', g.persons, 'message', g.message,
+        'id', g.device_id, 'name', g.name, 'attending', g.attending, 'persons', g.persons, 'message', g.message,
         'updated_at', g.updated_at,
         'best', (select max(points) from scores s where s.device_id = g.device_id))
         order by g.attending desc, g.updated_at desc) from guests g), '[]'::json),
-    'open', coalesce((select json_agg(json_build_object('name', o.name, 'best', o.best, 'updated_at', o.last) order by o.last desc)
+    'open', coalesce((select json_agg(json_build_object('id', o.device_id, 'name', o.name, 'best', o.best, 'updated_at', o.last) order by o.last desc)
         from (select distinct on (s.device_id) s.device_id, s.name, max(s.points) over (partition by s.device_id) as best,
                      max(s.created_at) over (partition by s.device_id) as last
               from scores s where not exists (select 1 from guests g where g.device_id = s.device_id)
               order by s.device_id, s.created_at desc) o), '[]'::json),
+    'board', coalesce((select json_agg(json_build_object('id', b.device_id, 'name', coalesce(g.name, b.name), 'best', b.points, 'jumps', b.n, 'updated_at', b.created_at) order by b.points desc)
+        from (select distinct on (device_id) device_id, name, points, created_at, count(*) over (partition by device_id) as n
+              from scores order by device_id, points desc) b left join guests g on g.device_id = b.device_id), '[]'::json),
     'players', (select count(distinct device_id) from scores),
     'jumps', (select count(*) from scores)
   );
 end $$;
+
+-- Löschen: p_what = 'rsvp' (nur Zusage/Absage), 'scores' (nur Sprünge) oder 'all'
+create or replace function public.admin_delete(p_code text, p_device uuid, p_what text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_code is null or not exists (select 1 from admin_code where code = p_code) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if p_what in ('rsvp', 'all') then delete from guests where device_id = p_device; end if;
+  if p_what in ('scores', 'all') then delete from scores where device_id = p_device; end if;
+end $$;
+revoke all on function public.admin_delete(text, uuid, text) from public;
+grant execute on function public.admin_delete(text, uuid, text) to anon, authenticated;
+
 revoke all on function public.admin_overview(text) from public;
 grant execute on function public.admin_overview(text) to anon, authenticated;
