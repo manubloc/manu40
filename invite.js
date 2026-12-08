@@ -1,0 +1,187 @@
+// Rückseite: Einladungstext, Zusage, Highscore, Umdrehen.
+(function () {
+  "use strict";
+  const C = window.INVITE_CONFIG;
+  const $ = id => document.getElementById(id);
+  const card = $("card");
+  const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---- Fakten eintragen
+  $("hostName").textContent = C.host;
+  $("fDate").textContent = C.dateLabel;
+  $("fTime").textContent = C.timeLabel;
+  $("fStreet").textContent = C.street;
+  $("fFloor").textContent = C.floor;
+  $("fCity").textContent = C.city;
+  $("fMotto").textContent = C.motto;
+  $("fAge").textContent = C.ageLimit;
+  $("fMap").href = "https://maps.google.com/?q=" + encodeURIComponent(C.street + ", " + C.city);
+  $("demoNote").hidden = Store.remote;
+
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//manu40//DE", "BEGIN:VEVENT",
+    "UID:manu40-" + C.icsStart + "@invite", "DTSTAMP:20261208T000000Z",
+    "DTSTART:" + C.icsStart, "DTEND:" + C.icsEnd,
+    "SUMMARY:" + C.host + "s " + C.age + ". Geburtstag – " + C.motto,
+    "LOCATION:" + (C.street + " (" + C.floor + ")\\, " + C.city),
+    "DESCRIPTION:Motto: " + C.motto + "\\n" + C.ageLimit,
+    "END:VEVENT", "END:VCALENDAR",
+  ].join("\r\n");
+  $("ics").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+
+  // ---- Umdrehen
+  let lastResult = null;
+  let unsent = null; // bester gelandeter Sprung, der noch keinen Namen hat
+
+  function flipToBack() {
+    card.classList.add("flipped");
+    setTimeout(() => { Game.paused = true; }, 950);
+    renderBack();
+    $("backScroll").scrollTop = 0;
+  }
+  function flipToFront() {
+    Game.paused = false;
+    Game.toReady();
+    card.classList.remove("flipped");
+  }
+  Game.onFlipRequest = flipToBack;
+  $("toBack").addEventListener("click", e => { e.stopPropagation(); flipToBack(); });
+  $("again").addEventListener("click", flipToFront);
+
+  Game.onResult = async r => {
+    lastResult = r;
+    if (!r.landed) return;
+    const best = Store.best();
+    if (!best || r.points > best.points) Store.saveBest({ points: r.points, distance: r.distance });
+    const prof = Store.profile();
+    if (prof && prof.name) {
+      try { await Store.submitScore(prof.name, r.points, r.distance); } catch (e) { console.warn(e); }
+    } else if (!unsent || r.points > unsent.points) unsent = r;
+  };
+
+  function renderScore() {
+    const best = Store.best();
+    let h = "";
+    if (lastResult) {
+      h = lastResult.landed
+        ? `Dein Sprung: <b>${fmt(lastResult.distance)} m</b> · ${fmt(lastResult.points)} Punkte${lastResult.telemark ? " (Telemark!)" : ""}`
+        : `Dein Sprung: <b>gestürzt</b> – ohne Landung keine Punkte.`;
+      if (best && (!lastResult.landed || best.points > lastResult.points)) h += `<br>Dein Bestwert: ${fmt(best.points)} Punkte`;
+    } else if (best) h = `Dein Bestwert: <b>${fmt(best.points)} Punkte</b>`;
+    $("myScore").innerHTML = h;
+  }
+
+  // ---- Formular
+  let persons = 1;
+  const form = $("rsvp");
+  function setPersons(n) { persons = Math.max(1, Math.min(8, n)); $("persons").textContent = persons; }
+  $("pMinus").onclick = () => setPersons(persons - 1);
+  $("pPlus").onclick = () => setPersons(persons + 1);
+  function attValue() { const el = form.querySelector('input[name="att"]:checked'); return el ? el.value : null; }
+  function syncPersons() { $("personsRow").classList.toggle("hide", attValue() === "no"); }
+  form.addEventListener("change", syncPersons);
+
+  function showForm(prefill) {
+    form.hidden = false; $("thanks").hidden = true;
+    if (prefill) {
+      $("name").value = prefill.name || "";
+      $("msg").value = prefill.message || "";
+      setPersons(prefill.persons || 1);
+      const r = form.querySelector(`input[name="att"][value="${prefill.attending ? "yes" : "no"}"]`);
+      if (r) r.checked = true;
+    }
+    syncPersons();
+  }
+  function showThanks(p) {
+    form.hidden = true; $("thanks").hidden = false;
+    const first = p.name.split(" ")[0];
+    $("thanksTitle").textContent = p.attending ? `Juhu, ${first}!` : `Schade, ${first}!`;
+    $("thanksText").textContent = p.attending
+      ? `Du bist dabei${p.persons > 1 ? ` – mit ${p.persons} Personen` : ""}. Ich freu mich riesig!`
+      : `Danke fürs Bescheidgeben – wir trinken einen auf dich.`;
+  }
+  $("edit").onclick = () => showForm(Store.profile());
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("name").value.trim().replace(/\s+/g, " ");
+    const att = attValue();
+    $("err").textContent = "";
+    if (!att) { $("err").textContent = "Sag kurz, ob du kommst."; return; }
+    if (name.length < 2) { $("err").textContent = "Bitte trag deinen Namen ein."; $("name").focus(); return; }
+    const p = { name, attending: att === "yes", persons: att === "yes" ? persons : 0, message: $("msg").value.trim() };
+    const btn = $("send"); btn.disabled = true; btn.querySelector("span").textContent = "sende …";
+    try {
+      await Store.submitRsvp(p);
+      const best = unsent || Store.best();
+      if (best) { await Store.submitScore(p.name, best.points, best.distance); unsent = null; }
+      showThanks(p);
+      loadBoard();
+    } catch (err) {
+      console.error(err);
+      $("err").textContent = "Hat nicht geklappt – Internet da? Bitte nochmal versuchen.";
+    } finally {
+      btn.disabled = false; btn.querySelector("span").textContent = "Abschicken";
+    }
+  });
+
+  // ---- Highscore
+  let boardRows = [];
+  const podiumHtml = rows => {
+    const slot = (r, cls) => r
+      ? `<div class="pod ${cls} ${r.is_me ? "me" : ""}"><div class="who">${esc(r.name)}</div><div class="sc">${fmt(r.points)} P · ${fmt(r.distance)} m</div><div class="blk">${r.rank}</div></div>`
+      : `<div class="pod ${cls} empty"><div class="blk"></div></div>`;
+    return slot(rows[1], "p2") + slot(rows[0], "p1") + slot(rows[2], "p3");
+  };
+  const rowHtml = r => `<li class="${r.is_me ? "me" : ""}"><span class="rk">${r.rank}.</span><span class="nm">${esc(r.name)}</span><span class="ds">${fmt(r.distance)} m</span><span class="pt">${fmt(r.points)}</span></li>`;
+
+  function renderList() {
+    const q = $("boardSearch").value.trim().toLowerCase();
+    const rest = q ? boardRows.filter(r => r.name.toLowerCase().includes(q)) : boardRows.slice(3);
+    const ol = $("board");
+    ol.innerHTML = rest.length ? rest.map(rowHtml).join("") : `<li class="none">${q ? "Niemand gefunden." : ""}</li>`;
+    $("listBox").hidden = !rest.length && !q;
+    const meEl = ol.querySelector("li.me"), box = $("listBox");
+    if (meEl && !q) box.scrollTop = Math.max(0, meEl.offsetTop - box.clientHeight / 2 + meEl.offsetHeight / 2);
+    else box.scrollTop = 0;
+  }
+  $("boardSearch").addEventListener("input", renderList);
+
+  async function loadBoard() {
+    try {
+      boardRows = await Store.leaderboard();
+      const n = boardRows.length;
+      if (!n) {
+        $("boardMeta").textContent = "Noch keine Landung – sei die/der Erste!";
+        $("podium").innerHTML = ""; $("listBox").hidden = true; $("searchWrap").hidden = true; $("boardMe").textContent = "";
+        return;
+      }
+      const top = boardRows[0];
+      const longest = boardRows.reduce((a, r) => (r.distance > a.distance ? r : a), top);
+      $("boardMeta").textContent = `${n} ${n === 1 ? "Springer" : "Springer"} · Schanzenrekord ${fmt(longest.distance)} m (${longest.name.split(" ")[0]})`;
+      $("podium").innerHTML = podiumHtml(boardRows);
+      $("searchWrap").hidden = n < 12;
+      renderList();
+      const me = boardRows.find(r => r.is_me);
+      $("boardMe").innerHTML = me
+        ? `Du bist auf <b>Platz ${me.rank}</b> von ${n}.` + (me.rank > 1 ? ` Noch ${fmt(boardRows[me.rank - 2].points - me.points + 0.1)} Punkte bis Platz ${me.rank - 1}.` : " Du führst! ♛")
+        : (Store.profile() ? "" : "Trag oben deinen Namen ein, dann kommst du mit deinem Sprung in die Liste.");
+    } catch (e) {
+      console.error(e);
+      $("boardMeta").textContent = "Highscore gerade nicht erreichbar.";
+    }
+  }
+
+  function renderBack() {
+    renderScore();
+    loadBoard();
+  }
+
+  // Startzustand Rückseite
+  const prof0 = Store.profile();
+  if (prof0 && prof0.name) showThanks(prof0); else showForm(null);
+
+  // Nach dem ersten Spiel anderer Hinweis
+  Object.defineProperty(Game, "flipLabel", { get: () => (Store.profile() ? "tippe – zur Highscore ↻" : "tippe für die Einladung ↻") });
+})();

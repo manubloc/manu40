@@ -1,0 +1,655 @@
+// Vorderseite der Postkarte: handgezeichnete Szene + Ski-Sprung-Spiel.
+// Welt-Koordinaten in Metern, x nach rechts, y nach oben.
+(function () {
+  "use strict";
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+  const INK = "#161616";
+  const PAPER = "#fdfcf8";
+  const VIEW_W = 84;            // sichtbare Breite in Metern
+  const EDGE = 88;              // Absprungkante (x)
+  const G = 9.81;
+
+  let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
+  let boil = 0;                      // wechselt alle ~140 ms -> "wackelnde" Striche
+
+  // ---------- Hilfsfunktionen
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function hash3(a, b, c) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function catmull(p, n) {
+    const o = [];
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+      for (let s = 0; s < n; s++) {
+        const t = s / n, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        o.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    o.push(p[p.length - 1]);
+    return o;
+  }
+
+  // ---------- Gelände
+  const INRUN = catmull([[-60, 58], [0, 58], [6, 58], [12, 54.5], [60, 20], [72, 11.5], [80, 9.6], [EDGE, 11.2]], 16);
+  const LAND = catmull([[EDGE, 11.2], [EDGE + 0.6, 6], [92, 5], [100, 2], [115, -6], [140, -22], [170, -41], [200, -60],
+    [225, -74], [245, -81], [265, -84], [300, -85], [520, -85]], 16);
+
+  function sampleY(path, x) {
+    let lo = 0, hi = path.length - 1;
+    if (x <= path[0][0]) return path[0][1];
+    if (x >= path[hi][0]) return path[hi][1];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (path[m][0] <= x) lo = m; else hi = m; }
+    const a = path[lo], b = path[hi];
+    return a[1] + (x - a[0]) / ((b[0] - a[0]) || 1e-6) * (b[1] - a[1]);
+  }
+  const inrunY = x => sampleY(INRUN, x);
+  const landY = x => sampleY(LAND, x);
+  const groundY = x => (x <= EDGE ? inrunY(x) : landY(x));
+  const ridgeY = x => groundY(x) * 0.55 + 22 + Math.sin(x * 0.045) * 4 + Math.sin(x * 0.13 + 1) * 1.5;
+  const frontY = x => groundY(x) - 11 + Math.sin(x * 0.07 + 2) * 4.5 + Math.sin(x * 0.19) * 1.6;
+  const slopeAt = (f, x) => Math.atan2(f(x + 0.25) - f(x - 0.25), 0.5);
+
+  // ---------- Kulisse (deterministisch)
+  const rnd = mulberry32(4040);
+  function genRange(r, minPk, maxPk, minRun, maxRun) {
+    const m = []; let x = -200, y = 44; m.push([x, y]);
+    while (x < 760) {
+      const peak = minPk + r() * (maxPk - minPk), run = minRun + r() * (maxRun - minRun);
+      m.push([x + run * 0.45, y + (peak - y) * (0.42 + r() * 0.2)]);
+      if (r() < 0.6) m.push([x + run * 0.65, y + (peak - y) * (0.6 + r() * 0.12)]);
+      x += run; m.push([x, peak, 1]);
+      const ny = 44 + r() * 14, run2 = minRun * 0.8 + r() * (maxRun - minRun);
+      m.push([x + run2 * 0.4, peak - (peak - ny) * (0.35 + r() * 0.2)]);
+      x += run2; y = ny; m.push([x, y]);
+    }
+    return m;
+  }
+  const farRange = genRange(mulberry32(77), 70, 108, 10, 22);
+  const nearRange = genRange(mulberry32(12), 60, 92, 18, 34);
+  const trees = [];
+  function addTree(x, layer, size) { trees.push({ x, layer, size, seed: (rnd() * 1e6) | 0 }); }
+  // hinter der Piste (Tiefe)
+  for (let x = -20; x < 470; x += 3 + rnd() * 6) {
+    if (x > EDGE - 4 && x < EDGE + 6) continue;
+    const layer = rnd() < 0.5 ? 2 : 1;
+    addTree(x + rnd() * 2, layer, 0.8 + rnd() * 0.5);
+  }
+  // ferner bewaldeter Rücken
+  for (let x = -40; x < 500; x += 2 + rnd() * 3.5) addTree(x, 3, 0.8 + rnd() * 0.5);
+  // Vordergrund (vor der Piste)
+  for (let x = -30; x < 500; x += 9 + rnd() * 14) addTree(x, -1, 0.75 + rnd() * 0.45);
+  // direkt neben der Spur
+  [-8, -3, 20, 33, 47, 70, 112, 150, 178, 236, 258, 285, 310, 340].forEach(x => addTree(x + rnd() * 3, 0, 0.9 + rnd() * 0.4));
+  trees.sort((a, b) => b.layer - a.layer);
+
+  const flakes = Array.from({ length: 34 }, () => ({ x: rnd(), y: rnd(), s: 0.4 + rnd() * 0.8, p: rnd() * 6.28 }));
+
+  // ---------- Kamera
+  const cam = { x: 45, y: 50 };
+  const w2s = (x, y) => [(x - cam.x) * S + W / 2, H / 2 - (y - cam.y) * S];
+  function homeCam() { return { x: 45, y: 57 }; }
+
+  // ---------- Zeichnen im Skizzen-Stil
+  function stroke(P, o) {
+    const amp = (o.amp ?? 1.1) * DPR, n = P.length;
+    if (n < 2) return;
+    const J = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = P[i];
+      J[i] = [p[0] + (hash3(p[2], 17, boil) - 0.5) * amp * 2, p[1] + (hash3(p[2], 29, boil) - 0.5) * amp * 2];
+    }
+    ctx.beginPath();
+    ctx.moveTo(J[0][0], J[0][1]);
+    if (n === 2 || o.sharp) for (let i = 1; i < n; i++) ctx.lineTo(J[i][0], J[i][1]);
+    else {
+      for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(J[i][0], J[i][1], (J[i][0] + J[i + 1][0]) / 2, (J[i][1] + J[i + 1][1]) / 2);
+      ctx.lineTo(J[n - 1][0], J[n - 1][1]);
+    }
+    ctx.globalAlpha = o.alpha ?? 1;
+    ctx.strokeStyle = o.color || INK;
+    ctx.lineWidth = (o.w ?? 1.6) * DPR;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // Weltlinie: unterteilt in feste Meter-Schritte, Zitter-Schlüssel hängt an der Weltposition
+  function wline(pts, o = {}) {
+    const step = o.step ?? 2, out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      const k = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / step));
+      for (let j = 0; j < k; j++) { const t = j / k; out.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]); }
+    }
+    out.push(pts[pts.length - 1]);
+    const seed = o.seed || 0;
+    const P = out.map(([x, y]) => { const s = w2s(x, y); return [s[0], s[1], Math.round(x * 5) * 92821 + Math.round(y * 5) * 7 + seed]; });
+    stroke(P, o);
+    if (o.double) stroke(P.map(p => [p[0], p[1], p[2] + 999]), { ...o, alpha: (o.alpha ?? 1) * 0.35, w: (o.w ?? 1.6) * 0.8 });
+  }
+  // Bildschirmlinie mit festen Schlüsseln (für bewegte Figuren)
+  function sline(pts, key, o = {}) { stroke(pts.map((p, i) => [p[0], p[1], key * 131 + i]), o); }
+  function scircle(cx, cy, r, key, o = {}) {
+    const pts = []; const n = 12;
+    for (let i = 0; i <= n + 1; i++) { const a = i / n * Math.PI * 2 + 0.3; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    stroke(pts.map((p, i) => [p[0], p[1], key * 131 + (i % n)]), { amp: 0.5, ...o });
+  }
+  function text(str, x, y, size, o = {}) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(o.rot ?? -0.02);
+    ctx.font = `${o.weight || 700} ${size * DPR}px Caveat, "Segoe Print", cursive`;
+    ctx.textAlign = o.align || "center";
+    ctx.textBaseline = "middle";
+    ctx.globalAlpha = o.alpha ?? 1;
+    if (o.halo) { ctx.lineWidth = 6 * DPR; ctx.strokeStyle = PAPER; ctx.lineJoin = "round"; ctx.strokeText(str, 0, 0); }
+    ctx.fillStyle = o.color || INK;
+    ctx.fillText(str, 0, 0);
+    ctx.restore();
+  }
+
+  // ---------- Szene
+  function viewRange() { const half = W / 2 / S; return [cam.x - half - 8, cam.x + half + 8]; }
+
+  function drawRange(range, px, sc, color, w, caps) {
+    const home = homeCam();
+    const base = H * 0.5 + (cam.y - home.y) * S * px;
+    const tx = (x, y) => [W / 2 + (x - cam.x * px) * S * sc, base - (y - 40) * S * sc];
+    const pts = [];
+    for (const m of range) { const s = tx(m[0], m[1]); if (s[0] > -300 && s[0] < W + 300) pts.push([s[0], s[1], Math.round(m[0] * 3 + px * 1000)]); }
+    // Fläche unter der Kette mit Papier füllen, damit die hintere Kette verdeckt wird
+    ctx.fillStyle = PAPER; ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    if (pts.length) { ctx.lineTo(pts[pts.length - 1][0], H); ctx.lineTo(pts[0][0], H); ctx.closePath(); ctx.fill(); }
+    stroke(pts, { color, w, amp: 0.7, sharp: true });
+    if (!caps) return;
+    for (const m of range) {
+      if (!m[2]) continue;
+      const s = tx(m[0], m[1]); if (s[0] < -60 || s[0] > W + 60) continue;
+      const d = 5 * S * sc;
+      sline([[s[0] - d * 0.9, s[1] + d * 1.5], [s[0] - d * 0.45, s[1] + d * 1.0], [s[0] - d * 0.15, s[1] + d * 1.45], [s[0] + d * 0.3, s[1] + d * 0.95], [s[0] + d * 0.75, s[1] + d * 1.4]],
+        Math.round(m[0] + px * 100), { color, w: w * 0.8, amp: 0.5, sharp: true });
+      // ein paar Schattenstriche an der rechten Flanke
+      for (let i = 0; i < 3; i++) {
+        const yy = s[1] + d * (1.9 + i * 0.9), xx = s[0] + d * (0.55 + i * 0.5);
+        sline([[xx, yy], [xx + d * 0.5, yy + d * 0.9]], Math.round(m[0]) + i + 50, { color, w: w * 0.6, amp: 0.4, alpha: 0.7 });
+      }
+    }
+  }
+  function drawMountains() {
+    drawRange(farRange, 0.12, 0.46, "#b9b7b1", 1.1, false);
+    drawRange(nearRange, 0.22, 0.68, "#86847f", 1.4, true);
+  }
+
+  function drawTree(t) {
+    const L = t.layer + 1; // -1..3 -> 0..4
+    const shade = ["#161616", "#161616", "#5f5d59", "#9a9893", "#bcbab4"][L];
+    const scl = [1.65, 1, 0.72, 0.52, 0.38][L] * t.size;
+    const gy = t.layer === -1 ? frontY(t.x) : t.layer === 3 ? ridgeY(t.x) : groundY(t.x) + [0, 3.2, 6.5][t.layer];
+    const [bx, by] = w2s(t.x, gy);
+    const h = 6.2 * S * scl, wdt = 2.6 * S * scl;
+    const k = t.seed;
+    const o = { color: shade, w: [2, 1.5, 1.2, 1.1, 1][L], amp: 0.6 };
+    sline([[bx, by], [bx, by - h * 0.18]], k, o);
+    for (let i = 0; i < 3; i++) {
+      const base = by - h * (0.15 + i * 0.25), top = base - h * 0.42, ww = wdt * (1 - i * 0.24);
+      sline([[bx - ww, base], [bx - ww * 0.3, base - h * 0.05], [bx, top], [bx + ww * 0.3, base - h * 0.05], [bx + ww, base]], k + i + 1, o);
+    }
+  }
+
+  function drawGround() {
+    const [x0, x1] = viewRange();
+    // ferner Waldrücken
+    const rid = []; for (let x = x0; x <= x1; x += 2) rid.push([x, ridgeY(x)]);
+    ctx.fillStyle = PAPER; ctx.beginPath();
+    rid.forEach((p, i) => { const s2 = w2s(p[0], p[1]); i ? ctx.lineTo(s2[0], s2[1]) : ctx.moveTo(s2[0], s2[1]); });
+    ctx.lineTo(W + 10, H + 10); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.fill();
+    for (const t of trees) if (t.layer === 3 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
+    wline(rid, { color: "#bcbab4", w: 1, step: 3 });
+    // hintere Hangkante (Tiefe)
+    const back = [];
+    for (let x = x0; x <= x1; x += 2) if (x < EDGE - 2 || x > EDGE + 5) back.push([x, groundY(x) + 3.2]); else if (back.length) { wline(back, { color: "#b3b1ab", w: 1, step: 3 }); back.length = 0; }
+    if (back.length > 1) wline(back, { color: "#b3b1ab", w: 1, step: 3 });
+
+    for (const t of trees) if ((t.layer === 1 || t.layer === 2) && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
+
+    // Fläche unter dem Profil mit Papier füllen (verdeckt Berge)
+    ctx.fillStyle = PAPER;
+    ctx.beginPath();
+    let first = true;
+    for (let x = x0; x <= x1; x += 1) { const s = w2s(x, x <= EDGE ? inrunY(x) : landY(x)); if (first) { ctx.moveTo(s[0], s[1]); first = false; } else ctx.lineTo(s[0], s[1]); }
+    ctx.lineTo(W + 10, H + 10); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.fill();
+
+    // Profil
+    const a = INRUN.filter(p => p[0] >= x0 - 2 && p[0] <= Math.min(x1 + 2, EDGE));
+    if (a.length > 1) wline(a, { w: 2, double: true });
+    const b = LAND.filter(p => p[0] >= Math.max(x0 - 2, EDGE) && p[0] <= x1 + 2);
+    if (b.length > 1) wline(b, { w: 2, double: true });
+
+    // Schraffur
+    for (let x = Math.ceil(x0 / 5) * 5; x < x1; x += 5) {
+      if (x > EDGE - 3 && x < EDGE + 3) continue;
+      const y = groundY(x), d = 1.2 + (hash3(x, 3, 1) * 1.5);
+      wline([[x, y - 1.2], [x - d, y - 1.2 - d * 1.2]], { w: 1, color: "#9a9893", step: 5, seed: 7 });
+    }
+
+    // Schanzentisch-Gerüst
+    const e = w2s(EDGE, inrunY(EDGE));
+    if (e[0] > -50 && e[0] < W + 50) {
+      wline([[EDGE, inrunY(EDGE)], [EDGE, landY(EDGE + 0.7) - 0.3]], { w: 1.6 });
+      wline([[EDGE - 3, inrunY(EDGE - 3) - 0.2], [EDGE - 3, landY(EDGE + 0.7) - 0.6]], { w: 1.3 });
+      wline([[EDGE - 3, inrunY(EDGE - 3) - 0.4], [EDGE, landY(EDGE + 0.7)]], { w: 1, color: "#5f5d59" });
+      wline([[EDGE - 6, inrunY(EDGE - 6) - 0.3], [EDGE - 6, inrunY(EDGE - 6) - 2.5]], { w: 1.1, color: "#5f5d59" });
+    }
+
+    // Weitenmarken
+    for (const d of [60, 80, 100, 120, 140, 160]) {
+      const x = EDGE + d; if (x < x0 || x > x1) continue;
+      const y = landY(x);
+      wline([[x, y], [x, y + 2.8]], { w: 1.2 });
+      wline([[x, y + 2.8], [x + 1.6, y + 2.3], [x, y + 1.9]], { w: 1.1 });
+      const s = w2s(x + 0.4, y - 2.6);
+      text(String(d), s[0], s[1], 14, { weight: 600, color: "#5f5d59", rot: 0 });
+    }
+
+    for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
+
+    // Start-Banner "40"
+    if (x0 < 16) {
+      const y0 = 58, l = 1.2, r = 11.5, top = y0 + 9.5;
+      wline([[l, y0], [l, top]], { w: 1.6 });
+      wline([[r, y0], [r, top]], { w: 1.6 });
+      wline([[l, top - 0.3], [(l + r) / 2, top - 1.4], [r, top - 0.3]], { w: 1.3, step: 1.5 });
+      wline([[l, top - 3.4], [(l + r) / 2, top - 4.3], [r, top - 3.4]], { w: 1.3, step: 1.5 });
+      wline([[l + 0.3, top + 0.2], [l - 0.4, top + 1.3]], { w: 1.2 });
+      wline([[r - 0.3, top + 0.2], [r + 0.4, top + 1.3]], { w: 1.2 });
+      const s = w2s((l + r) / 2, top - 2.3);
+      text("40", s[0], s[1], S / DPR * 3.2, { rot: -0.04 });
+    }
+  }
+
+  function drawForeground() {
+    const [x0, x1] = viewRange();
+    const fr = []; for (let x = x0; x <= x1; x += 2) fr.push([x, frontY(x)]);
+    ctx.fillStyle = PAPER; ctx.beginPath();
+    fr.forEach((p, i) => { const s2 = w2s(p[0], p[1]); i ? ctx.lineTo(s2[0], s2[1]) : ctx.moveTo(s2[0], s2[1]); });
+    ctx.lineTo(W + 10, H + 10); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.fill();
+    wline(fr, { w: 1.3, step: 2.5, color: "#4a4946", seed: 3 });
+    // Schneehügel-Bögen
+    for (let x = Math.ceil(x0 / 7) * 7; x < x1; x += 7) {
+      const h = hash3(x, 9, 2); if (h < 0.45) continue;
+      const y = frontY(x) - 2.5 - h * 3, r = 2 + h * 2;
+      wline([[x - r, y], [x - r * 0.5, y + r * 0.35], [x, y + r * 0.45], [x + r * 0.5, y + r * 0.35], [x + r, y]], { w: 1.1, color: "#5f5d59", step: 1.2, seed: 5 });
+    }
+    for (const t of trees) if (t.layer === -1 && t.x > x0 - 10 && t.x < x1 + 10) drawTree(t);
+  }
+
+  function drawFlakes(dt) {
+    ctx.fillStyle = "#a8a6a0";
+    for (const f of flakes) {
+      f.y += dt * 0.035 * f.s; f.p += dt * 1.2;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      const x = (f.x + Math.sin(f.p) * 0.01) * W, y = f.y * H;
+      ctx.beginPath(); ctx.arc(x, y, (0.9 + f.s) * DPR, 0, 6.283); ctx.fill();
+    }
+  }
+
+  // ---------- Partikel (Schneestaub)
+  const parts = [];
+  function puff(x, y, n, spread, vx = 0, vy = 2) {
+    for (let i = 0; i < n; i++) parts.push({ x, y, vx: vx + (Math.random() - 0.5) * spread, vy: vy * Math.random() + Math.random() * spread * 0.4, life: 0.6 + Math.random() * 0.7, t: 0, r: 0.2 + Math.random() * 0.35 });
+  }
+  function drawParts(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.t += dt;
+      if (p.t > p.life) { parts.splice(i, 1); continue; }
+      p.vy -= 4 * dt; p.vx *= 0.97; p.x += p.vx * dt; p.y += p.vy * dt;
+      const g = groundY(p.x); if (p.y < g) { p.y = g; p.vy = 0; }
+      const s = w2s(p.x, p.y);
+      ctx.globalAlpha = 1 - p.t / p.life;
+      ctx.strokeStyle = INK; ctx.lineWidth = 1 * DPR;
+      ctx.beginPath(); ctx.arc(s[0], s[1], p.r * S, 0, 6.283); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Skifahrer
+  // Posen in lokalen Koordinaten (Meter, x = vorwärts, y = hoch, Ursprung = Füße)
+  function poseSki(c) {
+    const A = [0, 0.08], K = [0.22 + 0.14 * c, 0.52 - 0.2 * c], Hp = [-0.1 - 0.2 * c, 0.97 - 0.45 * c];
+    const Sh = [Hp[0] + 0.15 + 0.55 * c, Hp[1] + 0.62 - 0.32 * c];
+    const Hd = [Sh[0] + 0.1 + 0.1 * c, Sh[1] + 0.2 - 0.04 * c];
+    const El = [lerp(Sh[0] + 0.14, Sh[0] + 0.2, c), lerp(Sh[1] - 0.3, Sh[1] - 0.22, c)];
+    const Hn = [lerp(Sh[0] + 0.32, K[0] + 0.28, c), lerp(Sh[1] - 0.45, K[1] + 0.12, c)];
+    const Pt = [lerp(Hn[0] - 0.75, Hn[0] - 1.25, c), lerp(0.04, Hn[1] + 0.32, c)];
+    return { A, K, Hp, Sh, Hd, El, Hn, Pt, A2: [A[0] - 0.06, A[1]], K2: [K[0] - 0.08, K[1] + 0.02], skiA: 0, skiSplit: 0 };
+  }
+  function poseFly() {
+    return { A: [0, 0.05], K: [0.35, 0.36], Hp: [0.72, 0.62], Sh: [1.26, 0.9], Hd: [1.46, 1.0], El: [0.98, 0.62], Hn: [0.62, 0.5], Pt: [0.62, 0.5],
+      A2: [-0.05, 0.05], K2: [0.3, 0.38], skiA: 0.2, skiSplit: 0.12 };
+  }
+  function poseLand() {
+    return { A: [0.32, 0.06], K: [0.42, 0.44], Hp: [0.02, 0.74], Sh: [0.1, 1.34], Hd: [0.16, 1.54], El: [0.42, 1.38], Hn: [0.7, 1.46], Pt: [-0.45, 1.42],
+      A2: [-0.38, 0.12], K2: [-0.32, 0.36], skiA: 0, skiSplit: 0.35 };
+  }
+  function mix(a, b, t) {
+    const o = {};
+    for (const k in a) o[k] = Array.isArray(a[k]) ? [lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t)] : lerp(a[k], b[k], t);
+    return o;
+  }
+
+  function drawSkierAt(x, y, ang, P, opt = {}) {
+    const sc = S * 3.6;
+    const [ox, oy] = w2s(x, y);
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const T = p => [ox + (p[0] * c - p[1] * s) * sc, oy - (p[0] * s + p[1] * c) * sc];
+    const o = { w: 1.8, amp: 0.45 };
+    // Ski(s)
+    if (!opt.noSkis) {
+      const sa = P.skiA, ca = Math.cos(sa), sn = Math.sin(sa);
+      const ski = (dx, key) => {
+        const r = q => [q[0] * ca - q[1] * sn + dx, q[0] * sn + q[1] * ca];
+        sline([r([-0.95, 0]), r([1.0, 0]), r([1.16, 0.08]), r([1.22, 0.16])].map(T), key, { w: 1.7, amp: 0.35 });
+      };
+      ski(0, 1);
+      if (P.skiSplit > 0.02) ski(-P.skiSplit, 2);
+    }
+    // Beine
+    sline([P.A2, P.K2, P.Hp].map(T), 3, { ...o, color: "#4a4946" });
+    sline([P.A, P.K, P.Hp].map(T), 4, o);
+    // Körper
+    sline([P.Hp, P.Sh].map(T), 5, { ...o, w: 2.1 });
+    // Arme + Stock
+    sline([P.Sh, P.El, P.Hn].map(T), 6, o);
+    if (opt.poles !== false) sline([P.Hn, P.Pt].map(T), 7, { w: 1.1, amp: 0.3 });
+    // Kopf + Bommelmütze
+    const hd = T(P.Hd), r = 0.17 * sc;
+    scircle(hd[0], hd[1], r, 8, { w: 1.6 });
+    const up = [-(s) , -(c)]; // Bildschirmrichtung "oben" relativ zum Körper ~ rotiert
+    const capA = T([P.Hd[0] - 0.16, P.Hd[1] + 0.05]), capB = T([P.Hd[0] + 0.15, P.Hd[1] + 0.07]);
+    sline([capA, T([P.Hd[0] - 0.05, P.Hd[1] + 0.2]), T([P.Hd[0] + 0.06, P.Hd[1] + 0.21]), capB], 9, { w: 1.6, amp: 0.3 });
+    const bob = T([P.Hd[0] - 0.08, P.Hd[1] + 0.32]);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(bob[0], bob[1], 0.06 * sc, 0, 6.283); ctx.fill();
+    // Schal weht
+    if (opt.scarf) {
+      const n = T([P.Hd[0] - 0.05, P.Hd[1] - 0.2]);
+      const fl = Math.sin(performance.now() / 90) * 0.06;
+      sline([n, T([P.Hd[0] - 0.4, P.Hd[1] - 0.12 + fl]), T([P.Hd[0] - 0.62, P.Hd[1] - 0.2 - fl])], 10, { w: 1.4, amp: 0.3 });
+    }
+    void up;
+  }
+
+  // ---------- Spielzustand
+  const sk = { x: 6.5, y: 58, v: 0, vx: 0, vy: 0, ang: 0, crouch: 0, flyMix: 0, landMix: 0, spin: 0 };
+  let state = "teaser"; // teaser | ready | inrun | air | landed | crashed | result
+  let pressed = false, pressAt = 0, now = 0;
+  let releaseX = null, popQuality = "", popShowUntil = 0;
+  let result = null, resultAt = 0, firstPlay = true, attempts = 0;
+  let skiParts = null; // beim Sturz fliegende Ski
+  let hintPulse = 0;
+
+  function resetRun() {
+    Object.assign(sk, { x: 8, y: inrunY(8), v: 0, vx: 0, vy: 0, ang: 0, crouch: 0, flyMix: 0, landMix: 0, spin: 0 });
+    releaseX = null; popQuality = ""; result = null; skiParts = null; parts.length = 0;
+  }
+
+  function start() {
+    resetRun();
+    state = "inrun"; sk.v = 2.2; attempts++;
+  }
+
+  function launch() {
+    const ang = slopeAt(inrunY, EDGE - 0.2);
+    let pop;
+    if (pressed || releaseX == null) { pop = 0.12; popQuality = "zu spät losgelassen"; }
+    else {
+      const d = EDGE - releaseX;
+      pop = d <= 6 ? 1 : Math.max(0, 1 - (d - 6) / 22);
+      popQuality = d <= 6 ? "perfekter Absprung!" : d <= 14 ? "guter Absprung" : "zu früh aufgerichtet";
+    }
+    popShowUntil = now + 1.4;
+    const P = 3.6 * pop;
+    sk.vx = sk.v * Math.cos(ang) - Math.sin(ang) * P;
+    sk.vy = sk.v * Math.sin(ang) + Math.cos(ang) * P;
+    sk.x = EDGE; sk.y = inrunY(EDGE) + 0.05;
+    state = "air";
+  }
+
+  function touchdown() {
+    const dist = Math.round((sk.x - EDGE) * 10) / 10;
+    if (pressed) {
+      const tele = now - pressAt <= 0.5;
+      const points = Math.round((dist + (tele ? 10 : 0)) * 10) / 10;
+      result = { landed: true, distance: dist, telemark: tele, points };
+      const ga = slopeAt(landY, sk.x), va = Math.atan2(sk.vy, sk.vx);
+      sk.v = Math.hypot(sk.vx, sk.vy) * Math.max(0.55, Math.cos(va - ga));
+      sk.y = landY(sk.x);
+      state = "landed";
+      puff(sk.x, sk.y, 26, 8, sk.v * 0.3, 3);
+      vibrate(30);
+    } else {
+      result = { landed: false, distance: dist, telemark: false, points: 0 };
+      sk.v = Math.hypot(sk.vx, sk.vy) * 0.7;
+      sk.y = landY(sk.x);
+      state = "crashed";
+      skiParts = [0, 1].map(i => ({ x: sk.x, y: sk.y + 0.3, vx: sk.vx * (0.6 + i * 0.25), vy: 6 + i * 3, a: 0, va: 7 + i * 5, rest: false }));
+      puff(sk.x, sk.y, 40, 10, sk.v * 0.3, 5);
+      vibrate([40, 40, 80]);
+    }
+  }
+
+  function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+
+  const DT = 1 / 240;
+  function physics(dt) {
+    if (state === "inrun") {
+      const a = slopeAt(inrunY, sk.x);
+      const k = pressed ? 0.0011 : 0.005;
+      sk.v += (-G * Math.sin(a) - 0.03 * G * Math.cos(a) - k * sk.v * sk.v) * dt;
+      sk.v = Math.max(sk.v, 1.5);
+      sk.x += sk.v * Math.cos(a) * dt;
+      sk.y = inrunY(sk.x);
+      sk.ang = a;
+      if (sk.x >= EDGE) launch();
+    } else if (state === "air") {
+      const sp = Math.hypot(sk.vx, sk.vy);
+      const kL = pressed ? 0.0006 : 0.0019, kD = pressed ? 0.005 : 0.0018;
+      sk.vx += (-kD * sp * sk.vx - kL * sp * sk.vy) * dt;
+      sk.vy += (-G - kD * sp * sk.vy + kL * sp * sk.vx) * dt;
+      sk.x += sk.vx * dt; sk.y += sk.vy * dt;
+      if (sk.x > EDGE + 0.8 && sk.y <= landY(sk.x)) touchdown();
+    } else if (state === "landed" || state === "crashed") {
+      const a = slopeAt(landY, sk.x);
+      const brake = state === "crashed" ? 0.35 * G : (sk.x > 262 ? 0.55 * G : 0.03 * G);
+      sk.v += (-G * Math.sin(a) - brake * Math.cos(a) - 0.002 * sk.v * sk.v) * dt;
+      if (sk.v < 0.05) sk.v = 0;
+      sk.x += sk.v * Math.cos(a) * dt; sk.y = landY(sk.x); sk.ang = a;
+      if (state === "crashed") sk.spin += sk.v * dt * 0.9;
+      if (skiParts) for (const p of skiParts) {
+        if (p.rest) continue;
+        p.vy -= G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+        if (p.y < landY(p.x)) { p.y = landY(p.x); p.vy = -p.vy * 0.35; p.vx *= 0.6; p.va *= 0.5; if (Math.abs(p.vy) < 1.2) { p.rest = true; p.a = slopeAt(landY, p.x); } }
+      }
+      if (sk.v === 0 && (!skiParts || skiParts.every(p => p.rest))) finish();
+    }
+  }
+
+  function finish() {
+    state = "result"; resultAt = now; firstPlay = false;
+    document.getElementById("toBack").hidden = false;
+    if (Game.onResult) Game.onResult(result);
+  }
+
+  // ---------- Darstellung pro Frame
+  function render(dt) {
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+
+    // Kamera nachführen
+    let tx, ty;
+    if (state === "teaser" || state === "ready") { const h = homeCam(); tx = h.x; ty = h.y; }
+    else {
+      const lead = state === "air" ? 16 : state === "inrun" ? 8 : 4;
+      tx = Math.max(homeCam().x, sk.x + lead);
+      const viewH = H / S;
+      ty = clamp(cam.y, sk.y - viewH * 0.12, sk.y + viewH * 0.2);
+      if (state === "inrun") ty = Math.min(ty, homeCam().y);
+    }
+    const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
+    cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f;
+
+    drawMountains();
+    drawGround();
+
+    // Skifahrer
+    const flying = state === "air";
+    const targetCrouch = (state === "inrun" && pressed) || state === "ready" && pressed ? 1 : 0;
+    sk.crouch += (targetCrouch - sk.crouch) * Math.min(1, dt * 10);
+    sk.flyMix += ((flying && !pressed ? 1 : 0) - sk.flyMix) * Math.min(1, dt * 7);
+    sk.landMix += (((flying && pressed) || state === "landed" ? 1 : 0) - sk.landMix) * Math.min(1, dt * (state === "landed" ? 3 : 9));
+    if (state === "landed" && sk.v < 4) sk.landMix += (0 - sk.landMix) * Math.min(1, dt * 3);
+
+    if (state === "crashed" || (state === "result" && result && !result.landed)) {
+      const P = poseSki(0.6);
+      const lift = Math.abs(Math.sin(sk.spin * 2)) * 0.5;
+      drawSkierAt(sk.x, sk.y + 0.5 + lift, sk.ang + sk.spin * 2.2 + (state === "result" ? 0 : 0), P, { noSkis: true, poles: false });
+      if (state === "result") { /* liegt im Schnee */ }
+      if (skiParts) for (const p of skiParts) {
+        const s0 = w2s(p.x - Math.cos(p.a) * 1.0, p.y + 0.1 - Math.sin(p.a) * 1.0), s1 = w2s(p.x + Math.cos(p.a) * 1.0, p.y + 0.1 + Math.sin(p.a) * 1.0);
+        sline([s0, s1], 20, { w: 1.7, amp: 0.4 });
+      }
+    } else {
+      let P = poseSki(sk.crouch);
+      let ang = sk.ang;
+      if (flying || sk.flyMix > 0.01 || sk.landMix > 0.01) {
+        const va = Math.atan2(sk.vy, sk.vx);
+        if (flying) ang = lerp(va, va * 0.4, sk.landMix);
+        P = mix(P, poseFly(), sk.flyMix);
+        P = mix(P, poseLand(), sk.landMix);
+      }
+      drawSkierAt(sk.x, sk.y, ang, P, { scarf: state !== "teaser" && state !== "ready", poles: true });
+      if (state === "inrun" && pressed && sk.v > 12 && Math.random() < dt * 20) puff(sk.x - 1, sk.y, 1, 2, -2, 1);
+      if (state === "landed" && sk.x > 262 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
+    }
+
+    drawParts(dt);
+    drawForeground();
+    drawFlakes(dt);
+    drawHud();
+  }
+
+  function drawHud() {
+    const cx = W / 2, u = W / 100; // u ~ 1% der Breite in Pixel
+    const sz = px => px * (W / DPR) / 360; // auf 360px Breite ausgelegte Schriftgrößen
+    hintPulse += 0.05;
+    const pulse = 0.55 + 0.45 * Math.sin(hintPulse * 1.6);
+
+    if (state === "teaser") {
+      text("Post für dich!", cx, 12 * u, sz(46), { rot: -0.035, halo: true });
+      text("Du bist eingeladen …", cx, 21 * u, sz(28), { weight: 600, rot: -0.02, halo: true });
+      text("tippe, um mehr zu erfahren", cx, 29.5 * u, sz(22), { weight: 600, alpha: pulse, halo: true, rot: 0.01 });
+      return;
+    }
+    if (state === "ready") {
+      text("Nochmal?", cx, 12 * u, sz(40), { halo: true });
+      text("tippen & gedrückt halten", cx, 20.5 * u, sz(24), { weight: 600, alpha: pulse, halo: true });
+      rules(29 * u, sz);
+      return;
+    }
+    if (state === "inrun") {
+      const toEdge = EDGE - sk.x;
+      if (toEdge < 20) text(pressed ? "…und jetzt LOSLASSEN!" : "Absprung!", cx, 12 * u, sz(34), { halo: true, alpha: pressed ? 1 : 0.8 });
+      else text(pressed ? "Hocke – schneller!" : "Gedrückt halten = Schuss!", cx, 12 * u, sz(32), { halo: true, alpha: pressed ? 1 : pulse });
+      text(Math.round(sk.v * 3.6) + " km/h", cx, 20 * u, sz(22), { weight: 600, halo: true, color: "#4a4946" });
+      if (attempts === 1 && toEdge >= 20) rules(27 * u, sz);
+      return;
+    }
+    if (state === "air") {
+      const dist = Math.max(0, sk.x - EDGE);
+      text(dist.toFixed(1).replace(".", ",") + " m", cx, 12 * u, sz(38), { halo: true });
+      if (now < popShowUntil) text(popQuality, cx, 20 * u, sz(22), { weight: 600, halo: true, color: "#4a4946" });
+      else text(pressed ? "Landung …" : "fliegen lassen – zur Landung drücken!", cx, 20 * u, sz(22), { weight: 600, halo: true, alpha: pressed ? 1 : pulse });
+      return;
+    }
+    if (state === "landed" || state === "crashed" || state === "result") {
+      if (!result) return;
+      if (result.landed) {
+        text(result.distance.toFixed(1).replace(".", ",") + " m", cx, 12 * u, sz(48), { halo: true });
+        text(result.telemark ? "Telemark! +10 · " + fmt(result.points) + " Punkte" : "Gelandet! " + fmt(result.points) + " Punkte", cx, 21 * u, sz(25), { weight: 600, halo: true });
+      } else {
+        text("Hoppla – gestürzt!", cx, 12 * u, sz(40), { halo: true });
+        text("Ohne Landung keine Punkte.", cx, 20.5 * u, sz(24), { weight: 600, halo: true });
+        text("(bei der Landung gedrückt halten)", cx, 27 * u, sz(19), { weight: 600, halo: true, color: "#5f5d59" });
+      }
+      if (state === "result" && now - resultAt > 0.7) {
+        text(Game.flipLabel || "tippe, um die Karte umzudrehen ↻", cx, 33.5 * u, sz(23), { weight: 600, alpha: pulse, halo: true });
+      }
+    }
+  }
+  function rules(y, sz) {
+    const cx = W / 2, u = W / 100;
+    text("halten = Schuss fahren", cx, y, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
+    text("loslassen = abspringen & fliegen", cx, y + 5.5 * u, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
+    text("bei der Landung wieder drücken!", cx, y + 11 * u, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
+  }
+  const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+
+  // ---------- Eingabe
+  function down(e) {
+    if (e) e.preventDefault();
+    if (Game.paused) return;
+    if (pressed) return;
+    pressed = true; pressAt = now;
+    if (state === "teaser" || state === "ready") { start(); return; }
+    if (state === "result" && now - resultAt > 0.7) { pressed = false; Game.onFlipRequest && Game.onFlipRequest(); }
+  }
+  function up() {
+    if (!pressed) return;
+    pressed = false;
+    if (state === "inrun") releaseX = sk.x;
+  }
+  canvas.addEventListener("pointerdown", e => { try { canvas.setPointerCapture(e.pointerId); } catch {} down(e); });
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  window.addEventListener("keydown", e => { if ((e.code === "Space" || e.code === "Enter") && !e.repeat && !Game.paused && document.activeElement === document.body) down(e); });
+  window.addEventListener("keyup", e => { if (e.code === "Space" || e.code === "Enter") up(); });
+  window.addEventListener("blur", up);
+
+  // ---------- Loop
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    DPR = Math.min(2.5, window.devicePixelRatio || 1);
+    W = Math.max(10, Math.round(r.width * DPR)); H = Math.max(10, Math.round(r.height * DPR));
+    canvas.width = W; canvas.height = H; S = W / VIEW_W;
+    if (state === "teaser" || state === "ready") Object.assign(cam, homeCam());
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+  }
+  window.addEventListener("resize", resize);
+
+  let last = performance.now(), acc = 0, boilT = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    if (!Game.paused) {
+      now += dt; acc += dt; boilT += dt;
+      if (boilT > 0.14) { boilT = 0; boil = (boil + 1) % 3; }
+      while (acc >= DT) { physics(DT); acc -= DT; }
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      render(dt);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const Game = window.Game = {
+    paused: false,
+    onResult: null, onFlipRequest: null, flipLabel: null,
+    toReady() { resetRun(); state = "ready"; Object.assign(cam, homeCam()); },
+    state: () => state,
+    _dbg: () => ({ state, pop: popQuality, pressed, rel: releaseX, x: sk.x, y: sk.y, ground: groundY(sk.x), v: sk.v, vy: sk.vy, result }),
+  };
+
+  resetRun();
+  const go = () => { resize(); requestAnimationFrame(t => { last = t; frame(t); }); };
+  (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 30px Caveat'), new Promise(r => setTimeout(r, 1500))]).then(go) : go();
+})();
