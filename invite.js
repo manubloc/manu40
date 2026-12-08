@@ -157,7 +157,7 @@
     let top = list.slice(0, 5).map(li).join("");
     if (gi >= 5) top += `<li class="gap">. . .</li>` + li(list[gi], gi);
     $("rpTop").innerHTML = top;
-    $("rpNext").querySelector("span").textContent = Store.profile() ? "Zur Karte und Highscore" : "Weiter zur Einladung";
+    $("rpNext").querySelector("span").textContent = "Lieber Après-Ski";
     $("rpName").hidden = true;
     const meRow = $("rpTop").querySelector("[data-me]");
     if (meRow) meRow.onclick = meRow.onkeydown = ev => {
@@ -169,8 +169,8 @@
     const noLanding = !Store.best(), noName = !Store.name();
     const locked = noLanding || noName;
     $("rpNext").hidden = locked; $("rpLock").hidden = !locked;
-    $("rpLock").textContent = noLanding ? "Die Einladung gibt es erst nach der ersten Landung." : "Trag deinen Namen ein, dann geht's weiter zur Einladung.";
-    $("rpAgain").querySelector("span").textContent = noLanding ? "Nochmal – diesmal mit Landung!" : "Nochmal springen";
+    $("rpLock").textContent = noLanding ? "Die Einladung gibt es erst nach der ersten Landung." : "Trag deinen Namen ein, dann geht's zum Après-Ski.";
+    $("rpAgain").querySelector("span").textContent = noLanding ? "Nochmal – diesmal mit Landung!" : "Nochmal fahren";
     panel.hidden = false;
   }
   $("rpName").addEventListener("submit", async e => {

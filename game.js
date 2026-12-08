@@ -8,6 +8,7 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
+  const HUT_X = 338;            // Après-Ski-Hütte am Ende des Auslaufs
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
@@ -84,7 +85,8 @@
   // Vordergrund (vor der Piste)
   for (let x = -30; x < 500; x += 9 + rnd() * 14) addTree(x, -1, 0.75 + rnd() * 0.45);
   // direkt neben der Spur
-  [-8, -3, 20, 33, 47, 70, 112, 150, 178, 236, 258, 285, 310, 340].forEach(x => addTree(x + rnd() * 3, 0, 0.9 + rnd() * 0.4));
+  [-8, -3, 20, 33, 47, 70, 112, 150, 178, 236, 258, 285, 368, 384].forEach(x => addTree(x + rnd() * 3, 0, 0.9 + rnd() * 0.4));
+  for (let i = trees.length - 1; i >= 0; i--) if (trees[i].layer <= 0 && Math.abs(trees[i].x - HUT_X) < 34) trees.splice(i, 1);
   trees.sort((a, b) => b.layer - a.layer);
 
   const flakes = Array.from({ length: 34 }, () => ({ x: rnd(), y: rnd(), s: 0.4 + rnd() * 0.8, p: rnd() * 6.28 }));
@@ -372,7 +374,63 @@
     }
 
     for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
+    if (x1 > HUT_X - 30 && x0 < HUT_X + 30) drawHut();
+  }
 
+  // ---------- Après-Ski-Hütte mit Party
+  function drawHut() {
+    const gy = landY(HUT_X), t = performance.now() / 1000, HS = 1.55;
+    const X = v => HUT_X + v * HS, Y = v => gy + v * HS;
+    const L = (pts, o) => wline(pts.map(([x, y]) => [X(x), Y(y)]), { step: 1.2, ...o });
+    // Hütte (Wände, Balken, Dach mit Schnee, Tür, Fenster, Kamin)
+    const W2 = 6.5, WH = 6.2;
+    ctx.fillStyle = PAPER_P; ctx.beginPath();
+    [[-W2 - 1.5, WH], [0, WH + 5.2], [W2 + 1.5, WH], [W2, WH], [W2, 0], [-W2, 0], [-W2, WH]].forEach(([x, y], i) => { const s = w2s(X(x), Y(y)); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+    ctx.closePath(); ctx.fill();
+    L([[-W2, 0], [-W2, WH]], { w: 1.7 }); L([[W2, 0], [W2, WH]], { w: 1.7 });
+    for (let i = 1; i < 5; i++) L([[-W2, i * 1.25], [W2, i * 1.25 + 0.05]], { w: 0.9, color: "#5f5d59" });
+    L([[-W2 - 1.8, WH - 0.3], [0, WH + 5.2], [W2 + 1.8, WH - 0.3]], { w: 2 });
+    L([[-W2 - 1.6, WH + 0.2], [-3, WH + 3.2], [0, WH + 5.6], [3, WH + 3.3], [W2 + 1.6, WH + 0.2]], { w: 1.2, color: "#5f5d59" });
+    L([[3.2, WH + 3.4], [3.2, WH + 6.2], [4.6, WH + 6.2], [4.6, WH + 2.6]], { w: 1.5 });
+    for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; const s = w2s(X(3.9 + Math.sin(k * 6 + i) * 0.8 + k * 2), Y(WH + 7 + k * 6)); ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#8d8b86"; ctx.lineWidth = 1.1 * DPR; ctx.beginPath(); ctx.arc(s[0], s[1], (0.5 + k * 1.2) * S, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+    L([[-1.4, 0], [-1.4, 3.6], [1.4, 3.6], [1.4, 0]], { w: 1.5 });
+    L([[-5, 2.4], [-5, 4.6], [-2.6, 4.6], [-2.6, 2.4], [-5, 2.4]], { w: 1.2 }); L([[-3.8, 2.4], [-3.8, 4.6]], { w: 0.9 }); L([[-5, 3.5], [-2.6, 3.5]], { w: 0.9 });
+    L([[3, 2.4], [3, 4.6], [5.2, 4.6], [5.2, 2.4], [3, 2.4]], { w: 1.2 }); L([[4.1, 2.4], [4.1, 4.6]], { w: 0.9 });
+    // Schild
+    const sg = w2s(X(0), Y(WH + 1.7));
+    text("Après-Ski", sg[0], sg[1], S / DPR * 1.25 * HS, { rot: 0 });
+    // Skier stecken hochkant im Schnee
+    [[-11, -0.12], [-10.1, 0.08], [-8.6, -0.05], [-7.8, 0.15], [9.4, 0.1], [10.3, -0.1]].forEach(([x, a], i) => {
+      const top = [x + Math.sin(a) * 5.2, 5.2 * Math.cos(a)];
+      L([[x, -0.4], top, [top[0] + 0.5, top[1] - 0.35]], { w: 1.4, seed: i });
+    });
+    L([[-9.3, -0.3], [-9.1, 3.8]], { w: 0.9 }); L([[-9.5, 3.6], [-8.7, 3.6]], { w: 0.8 });
+    // Musikanlage mit Noten
+    const bx = 12.5;
+    L([[bx - 1.4, 0], [bx - 1.4, 3.4], [bx + 1.4, 3.4], [bx + 1.4, 0], [bx - 1.4, 0]], { w: 1.4 });
+    const c1 = w2s(X(bx), Y(2.4)), c2 = w2s(X(bx), Y(0.9));
+    const pump = 1 + Math.abs(Math.sin(t * 7.5)) * 0.15;
+    scircle(c1[0], c1[1], 0.75 * S * HS * pump, 401, { w: 1.2 }); scircle(c2[0], c2[1], 0.45 * S * HS * pump, 402, { w: 1.1 });
+    for (let i = 0; i < 4; i++) {
+      const k = (t * 0.32 + i / 4) % 1, nx = X(bx + Math.sin(k * 5 + i * 2) * 1.6 + k * 1.5), ny = Y(4.5 + k * 7);
+      const s = w2s(nx, ny), r = 0.32 * S;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * DPR;
+      ctx.beginPath(); ctx.ellipse(s[0], s[1], r * 1.2, r * 0.85, -0.4, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(s[0] + r * 1.1, s[1]); ctx.lineTo(s[0] + r * 1.1, s[1] - r * 4); if (i % 2) ctx.lineTo(s[0] + r * 2.4, s[1] - r * 3.2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // tanzende Strichmännchen
+    [[-7.2, 0], [-4.6, 1.7], [4.6, 3.1], [7.2, 4.4], [15.2, 2.2], [17.6, 0.9]].forEach(([x, ph], i) => dancer(X(x), landY(X(x)), t * 6.5 + ph, i));
+  }
+  function dancer(x, y, p, i) {
+    const b = Math.abs(Math.sin(p)) * 0.12, sw = Math.sin(p) * 0.18, up = (Math.sin(p * 0.5 + i) + 1) / 2;
+    const P = {
+      A: [-0.22, 0.02], A2: [0.22 + sw * 0.4, 0.04 + (i % 2 ? b * 2 : 0)], K: [-0.16, 0.5 + b], K2: [0.2 + sw * 0.3, 0.52 + b],
+      Hp: [sw * 0.3, 0.98 + b], Sh: [sw * 0.5, 1.6 + b], Hd: [sw * 0.55, 1.8 + b],
+      El: [-0.45, 1.6 + b + up * 0.25], Hn: [-0.55 - up * 0.1, 1.85 + b + up * 0.5],
+      E2: [0.45, 1.45 + b + (1 - up) * 0.3], H2: [0.6, 1.75 + b + (1 - up) * 0.6], Pt: [0, 0], skiA: 0, skiSplit: 0,
+    };
+    drawSkierAt(x, y, 0, P, { noSkis: true, poles: false, big: 0.62, scarf: false, hat: i % 2 === 0 });
   }
 
   function drawForeground() {
@@ -485,9 +543,11 @@
     const up = [-(s) , -(c)]; // Bildschirmrichtung "oben" relativ zum Körper ~ rotiert
     const cf = P.capFwd || 0; // 0 = Mütze oben, 1 = Mütze nach vorne (liegend)
     const C = (dx, dy) => T([P.Hd[0] + lerp(dx, dy, cf), P.Hd[1] + lerp(dy, -dx, cf)]);
-    sline([C(-0.16, 0.05), C(-0.05, 0.2), C(0.06, 0.21), C(0.15, 0.07)], 9, { w: 1.6, amp: 0.3 });
-    const bob = C(-0.08, 0.32);
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(bob[0], bob[1], 0.06 * sc, 0, 6.283); ctx.fill();
+    if (opt.hat !== false) {
+      sline([C(-0.16, 0.05), C(-0.05, 0.2), C(0.06, 0.21), C(0.15, 0.07)], 9, { w: 1.6, amp: 0.3 });
+      const bob = C(-0.08, 0.32);
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(bob[0], bob[1], 0.06 * sc, 0, 6.283); ctx.fill();
+    }
     // Schal weht
     if (opt.scarf) {
       const n = T([P.Hd[0] - 0.05, P.Hd[1] - 0.2]);
@@ -580,7 +640,7 @@
       if (sk.x > EDGE + 0.8 && sk.y <= landY(sk.x)) touchdown();
     } else if (state === "landed" || state === "crashed") {
       const a = slopeAt(landY, sk.x);
-      const brake = state === "crashed" ? 0.35 * G : (sk.x > 262 ? 0.55 * G : 0.03 * G);
+      const brake = state === "crashed" ? 0.35 * G : (sk.x > 262 ? (sk.x > HUT_X - 26 ? 2.2 * G : 0.55 * G) : 0.03 * G);
       sk.v += (-G * Math.sin(a) - brake * Math.cos(a) - 0.002 * sk.v * sk.v) * dt;
       if (sk.v < 0.05) sk.v = 0;
       sk.x += sk.v * Math.cos(a) * dt; sk.y = landY(sk.x); sk.ang = a;
@@ -613,6 +673,7 @@
       const viewH = H / S;
       ty = clamp(cam.y, sk.y - viewH * 0.12, sk.y + viewH * 0.2);
       if (state === "crashed" || state === "landed" || state === "result") ty = sk.y - viewH * 0.1; // über der Ergebnis-Karte
+      if ((state === "landed" || state === "result") && result && result.landed && sk.x > 240) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
       if (state === "inrun") ty = Math.min(ty, homeCam().y);
     }
     const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
