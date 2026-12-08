@@ -151,7 +151,7 @@
   // ---------- Kamera
   const cam = { x: 45, y: 50 };
   const w2s = (x, y) => [(x - cam.x) * S + W / 2, H / 2 - (y - cam.y) * S];
-  function homeCam() { return { x: 45, y: 57 }; }
+  function homeCam() { return { x: 45, y: 58 - Math.max(0, (H / S) * 0.5 - 75) * 0.6 }; }
 
   // ---------- Zeichnen im Skizzen-Stil
   function stroke(P, o) {
@@ -205,6 +205,8 @@
     ctx.font = `400 ${size * DPR * 1.3}px Reenie, "Segoe Print", cursive`;
     ctx.textAlign = o.align || "center";
     ctx.textBaseline = "middle";
+    const fitW = ctx.measureText(str).width, maxW = W * 0.9;
+    if (fitW > maxW) ctx.font = `400 ${size * DPR * 1.3 * maxW / fitW}px Reenie, "Segoe Print", cursive`;
     const p = o.progress ?? 1;
     if (p <= 0) { ctx.restore(); return; }
     if (p < 1) {
@@ -700,57 +702,56 @@
   function drawHud() {
     const B = Math.min(W, H * 0.66), cx = W / 2, u = B / 100;
     const sz = px => px * (B / DPR) / 360; // auf 360px Breite ausgelegte Schriftgrößen
+    const top = k => (k + 2) * u;              // von oben
+    const bot = k => H - (k + 4) * u;          // von unten (Hinweise)
     hintPulse += 0.05;
     const pulse = 0.55 + 0.45 * Math.sin(hintPulse * 1.6);
+    const hint = (t, k, o = {}) => text(t, cx, bot(k), sz(o.size || 25), { halo: true, rot: 0, color: "#3a3936", ...o });
 
     if (state === "intro" || state === "teaser") {
       const T = state === "intro" ? introT : 99;
       const p1 = clamp((T - 0.5) / 1.2, 0, 1), p2 = clamp((T - 1.6) / 0.8, 0, 1), p3 = clamp((T - 3.4) / 1.1, 0, 1);
-      text("Post für dich!", cx, 12 * u, sz(46), { rot: -0.035, halo: true, progress: p1 });
-      text("Du bist eingeladen …", cx, 21 * u, sz(28), { weight: 600, rot: -0.02, halo: true, progress: p2 });
-      text("tippe, um mehr zu erfahren", cx, 30 * u, sz(27), { weight: 600, alpha: state === "intro" ? 1 : 0.45 + 0.55 * pulse, halo: true, rot: 0.01, progress: p3 });
+      text("Post für dich!", cx, top(10), sz(46), { rot: -0.035, halo: true, progress: p1 });
+      text("Du bist eingeladen …", cx, top(19), sz(28), { rot: -0.02, halo: true, progress: p2 });
+      hint("tippe, um mehr zu erfahren", 2, { size: 28, alpha: state === "intro" ? 1 : 0.45 + 0.55 * pulse, progress: p3, color: INK });
       return;
     }
     if (state === "ready") {
-      text("Nochmal?", cx, 12 * u, sz(40), { halo: true });
-      text("tippen & gedrückt halten", cx, 20.5 * u, sz(24), { weight: 600, alpha: pulse, halo: true });
-      rules(29 * u, sz);
+      text("Nochmal?", cx, top(10), sz(40), { halo: true });
+      rules(sz, hint);
+      hint("tippen & gedrückt halten", 2, { size: 27, alpha: pulse, color: INK });
       return;
     }
     if (state === "inrun") {
       const toEdge = EDGE - sk.x;
-      if (toEdge < 20) text(pressed ? "…und jetzt LOSLASSEN!" : "Absprung!", cx, 12 * u, sz(34), { halo: true, alpha: pressed ? 1 : 0.8 });
-      else text(pressed ? "Hocke – schneller!" : "Gedrückt halten = Schuss!", cx, 12 * u, sz(32), { halo: true, alpha: pressed ? 1 : pulse });
-      text(Math.round(sk.v * 3.6) + " km/h", cx, 20 * u, sz(22), { weight: 600, halo: true, color: "#4a4946" });
-      if (attempts === 1 && toEdge >= 20) rules(27 * u, sz);
+      text(Math.round(sk.v * 3.6) + " km/h", cx, top(10), sz(38), { halo: true });
+      if (attempts === 1 && toEdge >= 20) rules(sz, hint);
+      if (toEdge < 20) hint(pressed ? "…und jetzt LOSLASSEN!" : "Absprung!", 2, { size: 32, color: INK });
+      else hint(pressed ? "Hocke – schneller!" : "gedrückt halten = Schuss!", 2, { size: 30, color: INK, alpha: pressed ? 1 : pulse });
       return;
     }
     if (state === "air") {
       const dist = Math.max(0, sk.x - EDGE);
-      text(dist.toFixed(1).replace(".", ",") + " m", cx, 12 * u, sz(38), { halo: true });
-      if (now < popShowUntil) text(popQuality, cx, 20 * u, sz(22), { weight: 600, halo: true, color: "#4a4946" });
-      else text(pressed ? "Landung …" : "fliegen lassen – zur Landung drücken!", cx, 20 * u, sz(22), { weight: 600, halo: true, alpha: pressed ? 1 : pulse });
+      text(dist.toFixed(1).replace(".", ",") + " m", cx, top(10), sz(42), { halo: true });
+      if (now < popShowUntil) text(popQuality, cx, top(19), sz(24), { halo: true, color: "#4a4946" });
+      hint(pressed ? "Landung …" : "fliegen lassen – zur Landung drücken!", 2, { size: 28, color: INK, alpha: pressed ? 1 : pulse });
       return;
     }
     if (state === "landed" || state === "crashed" || state === "result") {
       if (!result) return;
       if (result.landed) {
-        text(result.distance.toFixed(1).replace(".", ",") + " m", cx, 12 * u, sz(48), { halo: true });
-        text(result.telemark ? "Telemark! +10 · " + fmt(result.points) + " Punkte" : "Gelandet! " + fmt(result.points) + " Punkte", cx, 21 * u, sz(25), { weight: 600, halo: true });
+        text(result.distance.toFixed(1).replace(".", ",") + " m", cx, top(10), sz(48), { halo: true });
+        text(result.telemark ? "Telemark! +10 · " + fmt(result.points) + " Punkte" : "Gelandet! " + fmt(result.points) + " Punkte", cx, top(19), sz(25), { halo: true });
       } else {
-        text("Voll auf die Schnauzn!", cx, 12 * u, sz(40), { halo: true, rot: -0.05 });
-        text("(bei der Landung gedrückt halten)", cx, 20.5 * u, sz(20), { weight: 600, halo: true, color: "#5f5d59" });
-      }
-      if (state === "result" && now - resultAt > 0.7 && Game.flipLabel) {
-        text(Game.flipLabel || "tippe, um die Karte umzudrehen", cx, 33.5 * u, sz(23), { weight: 600, alpha: pulse, halo: true });
+        text("Voll auf die Schnauzn!", cx, top(10), sz(36), { halo: true, rot: -0.04 });
+        if (state === "crashed") hint("(bei der Landung gedrückt halten)", 2, { size: 24 });
       }
     }
   }
-  function rules(y, sz) {
-    const cx = W / 2, u = Math.min(W, H * 0.66) / 100;
-    text("halten = Schuss fahren", cx, y, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
-    text("loslassen = abspringen & fliegen", cx, y + 5.5 * u, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
-    text("bei der Landung wieder drücken!", cx, y + 11 * u, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
+  function rules(sz, hint) {
+    hint("bei der Landung wieder drücken!", 15, { size: 22 });
+    hint("loslassen = abspringen & fliegen", 21, { size: 22 });
+    hint("halten = Schuss fahren", 27, { size: 22 });
   }
   const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
 
