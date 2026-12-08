@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Gästeliste · Manu 40</title>
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
   <style>
     body { overflow: auto; }
     .sheet { max-width: 520px; margin: 18px auto; padding: 22px 20px 30px; background: var(--paper); border-radius: 6px;
@@ -13,7 +13,8 @@
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 8px 0 4px; }
     .stats b { display: block; font-size: 40px; line-height: 1; }
     .stats span { color: var(--ink-soft); font-size: 18px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+    .tabs .sk-btn { font-size: 24px; padding: 6px 4px; }
     .g { padding: 7px 2px; border-bottom: 1px dashed rgba(0,0,0,.18); }
     .g .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
     .g .nm { font-weight: 700; font-size: 23px; }
@@ -36,7 +37,7 @@
     <div class="rule"></div>
     <div id="out" class="muted">lädt …</div>
   </div>
-  <script src="config.js?v=16"></script>
+  <script src="config.js?v=17"></script>
   <script>
   (async function () {
     const C = window.INVITE_CONFIG, out = document.getElementById("out");
@@ -51,13 +52,13 @@
       if (!res.ok) throw new Error(res.status);
       data = await res.json();
     } catch (e) { out.textContent = "Kein Zugriff (falscher Code?) oder offline."; return; }
-    const yes = data.guests.filter(g => g.attending), no = data.guests.filter(g => !g.attending);
+    const yes = data.guests.filter(g => g.attending), no = data.guests.filter(g => !g.attending), open = (data.open || []).map(o => ({ ...o, open: true }));
     const persons = yes.reduce((a, g) => a + (g.persons || 1), 0);
     const when = d => new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
-    const row = g => `<div class="g"><div class="top"><span class="nm">${esc(g.name)}</span><span class="meta">${g.attending ? (g.persons > 1 ? g.persons + " Pers. · " : "") : ""}${g.best != null ? g.best.toFixed(1).replace(".", ",") + " P · " : ""}${when(g.updated_at)}</span></div>${g.message ? `<div class="msg">${esc(g.message)}</div>` : ""}</div>`;
+    const row = g => `<div class="g"><div class="top"><span class="nm">${esc(g.name)}</span><span class="meta">${g.attending && !g.open ? (g.persons > 1 ? g.persons + " Pers. · " : "") : ""}${g.best != null ? g.best.toFixed(1).replace(".", ",") + " P · " : ""}${when(g.updated_at)}</span></div>${g.message ? `<div class="msg">${esc(g.message)}</div>` : ""}</div>`;
     let tab = "yes";
     function render() {
-      const list = tab === "yes" ? yes : no;
+      const list = tab === "yes" ? yes : tab === "no" ? no : open;
       out.className = "";
       out.innerHTML = `
         <div class="stats"><div><b>${persons}</b><span>Personen</span></div><div><b>${yes.length}</b><span>Zusagen</span></div><div><b>${no.length}</b><span>Absagen</span></div></div>
@@ -65,7 +66,9 @@
         <div class="tabs">
           <label class="sk-btn"><input type="radio" name="t" value="yes" ${tab === "yes" ? "checked" : ""}><span>Kommen (${yes.length})</span></label>
           <label class="sk-btn"><input type="radio" name="t" value="no" ${tab === "no" ? "checked" : ""}><span>Absagen (${no.length})</span></label>
+          <label class="sk-btn"><input type="radio" name="t" value="open" ${tab === "open" ? "checked" : ""}><span>Offen (${open.length})</span></label>
         </div>
+        ${tab === "open" ? `<p class="muted" style="font-size:20px;margin:0 0 6px">Haben gespielt und sich eingetragen, aber noch nicht geantwortet.</p>` : ""}
         ${list.length ? list.map(row).join("") : `<p class="muted">Noch niemand.</p>`}`;
       out.querySelectorAll('input[name="t"]').forEach(i => i.onchange = () => { tab = i.value; render(); });
     }

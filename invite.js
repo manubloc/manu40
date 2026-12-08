@@ -30,6 +30,54 @@
   ].join("\r\n");
   $("ics").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
 
+  // ---- Einladung als Bild
+  async function inviteImage() {
+    const w = 1080, h = 1620, c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.drawImage(Game.makePaper(w, h), 0, 0);
+    await document.fonts.load("400 60px Reenie");
+    const ink = "#161616", soft = "#5f5d59";
+    const T = (t, x, y, size, o = {}) => { g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.font = `400 ${size}px Reenie, cursive`; g.fillStyle = o.color || ink; g.textAlign = o.align || "left"; g.textBaseline = "alphabetic"; g.fillText(t, 0, 0); g.restore(); };
+    const L = (pts, lw = 3, col = ink) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = "round"; g.beginPath(); pts.forEach(([x, y], i) => { x += (Math.random() - .5) * 2; y += (Math.random() - .5) * 2; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
+    // Briefmarke (aus dem SVG auf der Rückseite)
+    try {
+      const svg = document.querySelector(".stamp").cloneNode(true);
+      svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("width", "208"); svg.setAttribute("height", "256");
+      const st = document.createElement("style"); st.textContent = ".st-num{font:800 30px Georgia,serif;fill:#c8312b;stroke:#fbf8ef;stroke-width:1.5px;paint-order:stroke}.st-txt{font:700 6.4px Arial,sans-serif;letter-spacing:.6px;fill:#1e2a38}";
+      svg.prepend(st);
+      const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await img.decode();
+      g.save(); g.translate(880, 190); g.rotate(0.1); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.drawImage(img, -104, -128); g.restore();
+    } catch (e) { console.warn(e); }
+    T("Hey du – das hier ist", 90, 150, 56, { color: soft });
+    T("Einladung", 90, 270, 130, { rot: -0.02 });
+    T("zum", 90, 420, 110); T("40.", 330, 440, 210, { rot: -0.05 });
+    T("von " + C.host, 90, 560, 120, { rot: -0.015 });
+    L([[90, 610], [400, 606], [700, 612], [990, 607]], 3);
+    const rows = [["Wann", C.dateLabel], ["", C.timeLabel], ["Wo", C.street + ", " + C.floor], ["", C.city], ["Motto", C.motto], ["Mindestalter", C.ageLimit]];
+    let y = 710;
+    for (const [k, v] of rows) { if (k) T(k, 90, y, 52, { color: soft }); T(v, 390, y, 68); y += 84; }
+    // kleine Skizze: Berge, Hügel, Tannen
+    const by = 1440;
+    L([[0, by - 40], [120, by - 170], [200, by - 90], [330, by - 250], [450, by - 110], [560, by - 200], [690, by - 70], [820, by - 220], [960, by - 100], [1080, by - 160]], 2.5, "#8d8b86");
+    L([[0, by + 30], [300, by - 10], [620, by + 40], [1080, by - 20]], 3.5);
+    const tree = (x, y0, s) => { L([[x, y0], [x, y0 - 18 * s]], 3); for (let i = 0; i < 3; i++) { const b0 = y0 - 14 * s - i * 26 * s, ww = (46 - i * 11) * s; L([[x - ww, b0], [x, b0 - 44 * s], [x + ww, b0]], 3); } };
+    tree(150, by + 18, 1.1); tree(240, by + 8, 0.8); tree(820, by + 6, 1.2); tree(930, by - 4, 0.9);
+    T(location.host + location.pathname.replace(/index\.html$/, ""), w / 2, 1575, 40, { color: soft, align: "center" });
+    return new Promise(res => c.toBlob(res, "image/png"));
+  }
+  $("saveImg").addEventListener("click", async () => {
+    const btn = $("saveImg").querySelector("span"), old = btn.textContent;
+    btn.textContent = "Moment …";
+    try {
+      const blob = await inviteImage();
+      const file = new File([blob], "Einladung-Manu-40.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Einladung zu Manus 40." });
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+    } catch (e) { if (e && e.name !== "AbortError") console.warn(e); }
+    btn.textContent = old;
+  });
+
   // ---- Umdrehen
   let lastResult = null;
   let unsent = null; // bester gelandeter Sprung, der noch keinen Namen hat

@@ -151,7 +151,7 @@
   // ---------- Kamera
   const cam = { x: 45, y: 50 };
   const w2s = (x, y) => [(x - cam.x) * S + W / 2, H / 2 - (y - cam.y) * S];
-  function homeCam() { return { x: 45, y: 58 - Math.max(0, (H / S) * 0.5 - 75) * 0.6 }; }
+  function homeCam() { return { x: 45, y: 58 - Math.max(0, (H / S) * 0.5 - 68) }; }
 
   // ---------- Zeichnen im Skizzen-Stil
   function stroke(P, o) {
@@ -226,7 +226,7 @@
 
   function drawRange(range, px, sc, color, w, caps) {
     const home = homeCam();
-    const base = H * 0.5 + (cam.y - home.y) * S * px;
+    const base = H / 2 - (50 - home.y) * S + (cam.y - home.y) * S * px;
     const tx = (x, y) => [W / 2 + (x - cam.x * px) * S * sc, base - (y - 40) * S * sc];
     const pts = [];
     for (const m of range) { const s = tx(m[0], m[1]); if (s[0] > -300 && s[0] < W + 300) pts.push([s[0], s[1], Math.round(m[0] * 3 + px * 1000)]); }
@@ -810,6 +810,7 @@
     onResult: null, onFlipRequest: null, flipLabel: null,
     toReady() { resetRun(); state = "ready"; Object.assign(cam, homeCam()); },
     state: () => state,
+    makePaper: (w, h) => makePaper(w, h),
     _dbg: () => ({ state, pop: popQuality, pressed, rel: releaseX, x: sk.x, y: sk.y, ground: groundY(sk.x), v: sk.v, vy: sk.vy, result }),
   };
 

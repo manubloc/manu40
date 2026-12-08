@@ -106,6 +106,11 @@ begin
         'updated_at', g.updated_at,
         'best', (select max(points) from scores s where s.device_id = g.device_id))
         order by g.attending desc, g.updated_at desc) from guests g), '[]'::json),
+    'open', coalesce((select json_agg(json_build_object('name', o.name, 'best', o.best, 'updated_at', o.last) order by o.last desc)
+        from (select distinct on (s.device_id) s.device_id, s.name, max(s.points) over (partition by s.device_id) as best,
+                     max(s.created_at) over (partition by s.device_id) as last
+              from scores s where not exists (select 1 from guests g where g.device_id = s.device_id)
+              order by s.device_id, s.created_at desc) o), '[]'::json),
     'players', (select count(distinct device_id) from scores),
     'jumps', (select count(*) from scores)
   );
