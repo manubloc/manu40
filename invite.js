@@ -49,8 +49,48 @@
   $("toBack").addEventListener("click", e => { e.stopPropagation(); flipToBack(); });
   $("again").addEventListener("click", flipToFront);
 
+  // ---- Ergebnis-Karte nach jedem Sprung (Loop: nochmal oder weiter)
+  const panel = $("resultPanel");
+  let panelTimer = null;
+  function hidePanel() { panel.hidden = true; clearTimeout(panelTimer); }
+  async function showPanel(r) {
+    const best = Store.best();
+    let rows = [];
+    try { rows = await Store.leaderboard(); } catch (e) { console.warn(e); }
+    const mine = r.landed ? r.points : null;
+    // Platz, den dieser Sprung hätte (gegen alle anderen Bestwerte)
+    const others = rows.filter(x => !x.is_me);
+    let html = "";
+    if (r.landed) {
+      const rank = others.filter(x => x.points > mine).length + 1, n = others.length + 1;
+      const isBest = !best || mine >= best.points;
+      html = rank === 1 ? `<b>Platz 1!</b> Du führst die Highscore an ♛`
+        : `Damit wärst du auf <b>Platz ${rank}</b> von ${n}.` + (rank > 1 ? `<br>Noch ${fmt(others[rank - 2].points - mine + 0.1)} Punkte bis Platz ${rank - 1}.` : "");
+      if (!isBest) html += `<br><small>Dein Bestwert bleibt ${fmt(best.points)} Punkte.</small>`;
+    } else {
+      html = `Gestürzt – das zählt nicht.<br>${best ? `Dein Bestwert: <b>${fmt(best.points)} Punkte</b>` : "Noch ein Versuch?"}`;
+    }
+    $("rpRank").innerHTML = html;
+    // Top 5 + eigener (geplanter) Platz
+    const list = others.slice();
+    const ghostPts = Math.max(mine || 0, best ? best.points : 0);
+    if (ghostPts > 0) list.push({ name: (Store.profile() || {}).name || "Du", points: ghostPts, ghost: true });
+    list.sort((a, b) => b.points - a.points);
+    const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}"><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}</span><span class="pt">${fmt(x.points)}</span></li>`;
+    const gi = list.findIndex(x => x.ghost);
+    let top = list.slice(0, 5).map(li).join("");
+    if (gi >= 5) top += `<li class="gap">⋮</li>` + li(list[gi], gi);
+    $("rpTop").innerHTML = top;
+    $("rpNext").querySelector("span").textContent = Store.profile() ? "Zur Karte & Highscore →" : "Weiter zur Einladung →";
+    panel.hidden = false;
+  }
+  $("rpAgain").addEventListener("click", e => { e.stopPropagation(); hidePanel(); Game.toReady(); });
+  $("rpNext").addEventListener("click", e => { e.stopPropagation(); hidePanel(); flipToBack(); });
+  $("toBack").addEventListener("click", hidePanel);
+
   Game.onResult = async r => {
     lastResult = r;
+    panelTimer = setTimeout(() => showPanel(r), 700);
     if (!r.landed) return;
     const best = Store.best();
     if (!best || r.points > best.points) Store.saveBest({ points: r.points, distance: r.distance });
@@ -181,5 +221,5 @@
   if (prof0 && prof0.name) showThanks(prof0); else showForm(null);
 
   // Nach dem ersten Spiel anderer Hinweis
-  Object.defineProperty(Game, "flipLabel", { get: () => (Store.profile() ? "tippe – zur Highscore ↻" : "tippe für die Einladung ↻") });
+  Game.flipLabel = "";
 })();

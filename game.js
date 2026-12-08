@@ -612,7 +612,7 @@
         text("Ohne Landung keine Punkte.", cx, 20.5 * u, sz(24), { weight: 600, halo: true });
         text("(bei der Landung gedrückt halten)", cx, 27 * u, sz(19), { weight: 600, halo: true, color: "#5f5d59" });
       }
-      if (state === "result" && now - resultAt > 0.7) {
+      if (state === "result" && now - resultAt > 0.7 && Game.flipLabel) {
         text(Game.flipLabel || "tippe, um die Karte umzudrehen ↻", cx, 33.5 * u, sz(23), { weight: 600, alpha: pulse, halo: true });
       }
     }
@@ -632,7 +632,7 @@
     if (pressed) return;
     pressed = true; pressAt = now;
     if (state === "teaser" || state === "ready") { start(); return; }
-    if (state === "result" && now - resultAt > 0.7) { pressed = false; Game.onFlipRequest && Game.onFlipRequest(); }
+    if (state === "result") { pressed = false; }
   }
   function up() {
     if (!pressed) return;
