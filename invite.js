@@ -137,8 +137,8 @@
   const rowHtml = r => `<li class="${r.is_me ? "me" : ""}"><span class="rk">${r.rank}.</span><span class="nm">${esc(r.name)}</span><span class="ds">${fmt(r.distance)} m</span><span class="pt">${fmt(r.points)}</span></li>`;
 
   function renderList() {
-    const q = $("boardSearch").value.trim().toLowerCase();
-    const rest = q ? boardRows.filter(r => r.name.toLowerCase().includes(q)) : boardRows.slice(3);
+    const q = "";
+    const rest = boardRows.slice(3);
     const ol = $("board");
     ol.innerHTML = rest.length ? rest.map(rowHtml).join("") : `<li class="none">${q ? "Niemand gefunden." : ""}</li>`;
     $("listBox").hidden = !rest.length && !q;
@@ -146,7 +146,6 @@
     if (meEl && !q) box.scrollTop = Math.max(0, meEl.offsetTop - box.clientHeight / 2 + meEl.offsetHeight / 2);
     else box.scrollTop = 0;
   }
-  $("boardSearch").addEventListener("input", renderList);
 
   async function loadBoard() {
     try {
@@ -154,14 +153,13 @@
       const n = boardRows.length;
       if (!n) {
         $("boardMeta").textContent = "Noch keine Landung – sei die/der Erste!";
-        $("podium").innerHTML = ""; $("listBox").hidden = true; $("searchWrap").hidden = true; $("boardMe").textContent = "";
+        $("podium").innerHTML = ""; $("listBox").hidden = true; $("boardMe").textContent = "";
         return;
       }
       const top = boardRows[0];
       const longest = boardRows.reduce((a, r) => (r.distance > a.distance ? r : a), top);
       $("boardMeta").textContent = `${n} ${n === 1 ? "Springer" : "Springer"} · Schanzenrekord ${fmt(longest.distance)} m (${longest.name.split(" ")[0]})`;
       $("podium").innerHTML = podiumHtml(boardRows);
-      $("searchWrap").hidden = n < 12;
       renderList();
       const me = boardRows.find(r => r.is_me);
       $("boardMe").innerHTML = me

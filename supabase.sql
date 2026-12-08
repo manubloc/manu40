@@ -87,3 +87,28 @@ revoke all on public.zusagen from anon, authenticated;
 
 -- Schnell-Zählung:  select sum(persons) as personen, count(*) filter (where attending) as zusagen,
 --                          count(*) filter (where not attending) as absagen from guests;
+
+-- ===== Admin-Übersicht für Manu (admin.html#<code>) =====
+create table if not exists public.admin_code (code text primary key);
+alter table public.admin_code enable row level security;
+revoke all on public.admin_code from anon, authenticated;
+-- Code setzen:  insert into public.admin_code values ('DEIN-GEHEIMER-CODE');
+
+create or replace function public.admin_overview(p_code text)
+returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_code is null or not exists (select 1 from admin_code where code = p_code) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  return json_build_object(
+    'guests', coalesce((select json_agg(json_build_object(
+        'name', g.name, 'attending', g.attending, 'persons', g.persons, 'message', g.message,
+        'updated_at', g.updated_at,
+        'best', (select max(points) from scores s where s.device_id = g.device_id))
+        order by g.attending desc, g.updated_at desc) from guests g), '[]'::json),
+    'players', (select count(distinct device_id) from scores),
+    'jumps', (select count(*) from scores)
+  );
+end $$;
+revoke all on function public.admin_overview(text) from public;
+grant execute on function public.admin_overview(text) to anon, authenticated;

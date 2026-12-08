@@ -1,8 +1,8 @@
 // Alles, was man ohne Programmieren anpassen möchte, steht hier.
 window.INVITE_CONFIG = {
   // Supabase (Zusagen + Highscore). Leer lassen = Demo-Modus, speichert nur lokal im Browser.
-  supabaseUrl: "",
-  supabaseKey: "", // Publishable / anon key (darf öffentlich sein, RLS schützt die Daten)
+  supabaseUrl: "https://jriezlrtavchiekagvxp.supabase.co",
+  supabaseKey: "sb_publishable_538ZVl7ivGluYiMUksyKZQ_g8qUxPpc", // Publishable / anon key (darf öffentlich sein, RLS schützt die Daten)
 
   host: "Manu",
   age: 40,
@@ -12,7 +12,7 @@ window.INVITE_CONFIG = {
   floor: "3. OG",
   city: "78467 Konstanz",
   motto: "Après-Ski",
-  ageLimit: "ab 18 Jahren",
+  ageLimit: "18 Jahre ;)",
 
   // Kalendereintrag (lokale Zeit)
   icsStart: "20270123T190000",

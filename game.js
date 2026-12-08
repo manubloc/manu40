@@ -8,6 +8,7 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
+  const GATE_X = 40;            // Tor "40"
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
@@ -171,11 +172,6 @@
       const d = 5 * S * sc;
       sline([[s[0] - d * 0.9, s[1] + d * 1.5], [s[0] - d * 0.45, s[1] + d * 1.0], [s[0] - d * 0.15, s[1] + d * 1.45], [s[0] + d * 0.3, s[1] + d * 0.95], [s[0] + d * 0.75, s[1] + d * 1.4]],
         Math.round(m[0] + px * 100), { color, w: w * 0.8, amp: 0.5, sharp: true });
-      // ein paar Schattenstriche an der rechten Flanke
-      for (let i = 0; i < 3; i++) {
-        const yy = s[1] + d * (1.9 + i * 0.9), xx = s[0] + d * (0.55 + i * 0.5);
-        sline([[xx, yy], [xx + d * 0.5, yy + d * 0.9]], Math.round(m[0]) + i + 50, { color, w: w * 0.6, amp: 0.4, alpha: 0.7 });
-      }
     }
   }
   function drawMountains() {
@@ -189,13 +185,45 @@
     const scl = [1.65, 1, 0.72, 0.52, 0.38][L] * t.size;
     const gy = t.layer === -1 ? frontY(t.x) : t.layer === 3 ? ridgeY(t.x) : groundY(t.x) + [0, 3.2, 6.5][t.layer];
     const [bx, by] = w2s(t.x, gy);
-    const h = 6.2 * S * scl, wdt = 2.6 * S * scl;
+    const r = mulberry32(t.seed);
+    const kind = t.seed % 3;                 // 0 = klassische Tanne, 1 = schlanke Fichte, 2 = breite, kleine Tanne
+    const hMul = [1, 1.25, 0.8][kind], wMul = [1, 0.7, 1.25][kind];
+    const h = 6.2 * S * scl * hMul, wdt = 2.6 * S * scl * wMul;
+    const lean = (r() - 0.5) * 0.06 * h;
     const k = t.seed;
-    const o = { color: shade, w: [2, 1.5, 1.2, 1.1, 1][L], amp: 0.6 };
-    sline([[bx, by], [bx, by - h * 0.18]], k, o);
-    for (let i = 0; i < 3; i++) {
-      const base = by - h * (0.15 + i * 0.25), top = base - h * 0.42, ww = wdt * (1 - i * 0.24);
-      sline([[bx - ww, base], [bx - ww * 0.3, base - h * 0.05], [bx, top], [bx + ww * 0.3, base - h * 0.05], [bx + ww, base]], k + i + 1, o);
+    const o = { color: shade, w: [2, 1.5, 1.2, 1.1, 1][L], amp: 0.5 };
+    const simple = L >= 3 || h < 14 * DPR;
+    sline([[bx, by + 1], [bx + lean * 0.1, by - h * 0.16]], k, o);
+    const tiers = simple ? 3 : (kind === 1 ? 5 : 4);
+    const topY = by - h, baseY = by - h * 0.12;
+    for (let i = 0; i < tiers; i++) {
+      const f0 = i / tiers;                              // 0 = unterste Etage
+      const yb = lerp(baseY, topY, f0 * 0.82);
+      const yt = lerp(baseY, topY, Math.min(1, f0 * 0.82 + 0.42));
+      const ww = wdt * (1 - f0 * 0.72) * (0.92 + r() * 0.16);
+      const cx = bx + lean * (1 - yb / by + 1) * 0.5 * f0 * 2;
+      const tipX = bx + lean * f0 * 1.5 + lean;
+      if (simple) {
+        sline([[cx - ww, yb], [cx - ww * 0.3, yb - h * 0.05], [tipX, yt], [cx + ww * 0.3, yb - h * 0.05], [cx + ww, yb]], k + i + 1, o);
+        continue;
+      }
+      // Etage mit hängenden Zweigspitzen und gezackter Unterkante
+      const droop = h * 0.035;
+      const pts = [[cx - ww, yb + droop], [cx - ww * 0.62, yb - h * 0.06], [cx - ww * 0.72, yb - h * 0.04], [cx - ww * 0.3, yb - h * 0.16],
+        [cx - ww * 0.38, yb - h * 0.14], [tipX, yt], [cx + ww * 0.38, yb - h * 0.14], [cx + ww * 0.3, yb - h * 0.16],
+        [cx + ww * 0.72, yb - h * 0.04], [cx + ww * 0.62, yb - h * 0.06], [cx + ww, yb + droop]];
+      sline(pts, k + i * 7 + 1, { ...o, sharp: true });
+      const teeth = 4 + (r() * 2 | 0), bot = [];
+      for (let j = 0; j <= teeth * 2; j++) {
+        const tx = lerp(cx + ww, cx - ww, j / (teeth * 2));
+        bot.push([tx, yb + (j % 2 ? -h * 0.025 : droop * (0.4 + 0.6 * Math.sin(Math.PI * j / (teeth * 2))))]);
+      }
+      sline(bot, k + i * 7 + 3, { ...o, w: o.w * 0.8, sharp: true });
+      // ein paar Zweig-Striche
+      if (L <= 1) for (let j = 0; j < 2; j++) {
+        const sx = cx + (j ? 1 : -1) * ww * (0.25 + r() * 0.2), sy = yb - h * (0.03 + r() * 0.04);
+        sline([[sx, sy], [sx + (j ? 1 : -1) * ww * 0.25, sy + h * 0.02]], k + i * 7 + 5 + j, { ...o, w: o.w * 0.6, alpha: 0.75 });
+      }
     }
   }
 
@@ -256,17 +284,19 @@
 
     for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
 
-    // Start-Banner "40"
-    if (x0 < 16) {
-      const y0 = 58, l = 1.2, r = 11.5, top = y0 + 9.5;
-      wline([[l, y0], [l, top]], { w: 1.6 });
-      wline([[r, y0], [r, top]], { w: 1.6 });
-      wline([[l, top - 0.3], [(l + r) / 2, top - 1.4], [r, top - 0.3]], { w: 1.3, step: 1.5 });
-      wline([[l, top - 3.4], [(l + r) / 2, top - 4.3], [r, top - 3.4]], { w: 1.3, step: 1.5 });
-      wline([[l + 0.3, top + 0.2], [l - 0.4, top + 1.3]], { w: 1.2 });
-      wline([[r - 0.3, top + 0.2], [r + 0.4, top + 1.3]], { w: 1.2 });
-      const s = w2s((l + r) / 2, top - 2.3);
-      text("40", s[0], s[1], S / DPR * 3.2, { rot: -0.04 });
+    // Tor "40" auf der Anfahrt – man fährt hindurch
+    if (x0 < GATE_X + 12 && x1 > GATE_X - 12) {
+      const l = GATE_X - 6, r = GATE_X + 6, hgt = 14;
+      const yl = inrunY(l), yr = inrunY(r);
+      wline([[l, yl], [l, yl + hgt]], { w: 1.8 });
+      wline([[r, yr], [r, yr + hgt]], { w: 1.8 });
+      const tl = yl + hgt - 0.4, tr = yr + hgt - 0.4;
+      wline([[l, tl], [(l + r) / 2, (tl + tr) / 2 - 1.1], [r, tr]], { w: 1.4, step: 1.5 });
+      wline([[l, tl - 3.6], [(l + r) / 2, (tl + tr) / 2 - 4.5], [r, tr - 3.6]], { w: 1.4, step: 1.5 });
+      wline([[l + 0.2, yl + hgt], [l - 0.5, yl + hgt + 1.3], [l + 0.9, yl + hgt + 0.9]], { w: 1.2 });
+      wline([[r - 0.2, yr + hgt], [r + 0.5, yr + hgt + 1.3], [r - 0.9, yr + hgt + 0.9]], { w: 1.2 });
+      const s2 = w2s((l + r) / 2, (tl + tr) / 2 - 2.6);
+      text("40", s2[0], s2[1], S / DPR * 4.4, { rot: Math.atan2(yl - yr, r - l) * 0.9 });
     }
   }
 
