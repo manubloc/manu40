@@ -539,9 +539,7 @@
   function touchdown() {
     const dist = Math.round((sk.x - EDGE) * 10) / 10;
     if (pressed) {
-      const tele = now - pressAt <= 0.5;
-      const points = Math.round((dist + (tele ? 10 : 0)) * 10) / 10;
-      result = { landed: true, distance: dist, telemark: tele, points };
+      result = { landed: true, distance: dist, telemark: false, points: dist };
       const ga = slopeAt(landY, sk.x), va = Math.atan2(sk.vy, sk.vx);
       sk.v = Math.hypot(sk.vx, sk.vy) * Math.max(0.55, Math.cos(va - ga));
       sk.y = landY(sk.x);
@@ -717,7 +715,7 @@
       if (!result) return;
       if (result.landed) {
         text(result.distance.toFixed(1).replace(".", ",") + " m", cx, top(10), sz(48), { halo: true });
-        text(result.telemark ? "Telemark! +10 · " + fmt(result.points) + " Punkte" : "Gelandet! " + fmt(result.points) + " Punkte", cx, top(19), sz(25), { halo: true });
+        text("Gelandet!", cx, top(19), sz(28), { halo: true });
       } else {
         text("Voll auf die Schnauzn!", cx, top(10), sz(36), { halo: true, rot: -0.04 });
         if (state === "crashed") hint("(bei der Landung gedrückt halten)", 2, { size: 24 });

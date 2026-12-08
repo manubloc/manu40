@@ -68,7 +68,8 @@ body {
 .rp-top li .rk { color: var(--ink-soft); text-align: right; }
 .rp-top li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-top li .pt { font-weight: 400; }
-.rp-top li.ghost { font-weight: 400; border: 1px dashed var(--ink); border-radius: 8px; }
+.rp-top li.ghost { cursor: pointer; }
+.rp-top li.ghost .nm, .rp-top li.ghost .pt, .rp-top li.ghost .rk { -webkit-text-stroke: .7px currentColor; color: var(--ink); }
 .rp-top li.gap { display: block; text-align: center; border: 0; color: var(--ink-soft); padding: 0; line-height: .8; }
 .rp-top:empty { display: none; }
 .rp-actions { display: grid; gap: 8px; }

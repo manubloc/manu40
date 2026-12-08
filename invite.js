@@ -186,7 +186,7 @@
     let h = "";
     if (lastResult) {
       h = lastResult.landed
-        ? `Dein Sprung: <b>${fmt(lastResult.distance)} m</b> · ${fmt(lastResult.points)} Punkte${lastResult.telemark ? " (Telemark!)" : ""}`
+        ? `Dein Sprung: <b>${fmt(lastResult.distance)} m</b>`
         : `Dein Sprung: <b>voll auf die Schnauzn</b> – ohne Landung keine Punkte.`;
       if (best && (!lastResult.landed || best.points > lastResult.points)) h += `<br>Dein Bestwert: ${fmt(best.points)} Punkte`;
     } else if (best) h = `Dein Bestwert: <b>${fmt(best.points)} Punkte</b>`;

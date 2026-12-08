@@ -2,7 +2,7 @@
 
 Digitale, handgezeichnete Postkarte fürs Handy. Vorne: kleines Ski-Sprung-Spiel, hinten: Einladung, Zusage und Highscore.
 
-**Spielen:** Tippen startet · gedrückt halten = Hocke/Schuss · loslassen = Absprung & Fliegen · bei der Landung wieder drücken (sonst Sturz, keine Punkte). Kurz vor dem Aufsetzen drücken = Telemark +10.
+**Spielen:** Tippen startet · gedrückt halten = Hocke/Schuss · loslassen = Absprung & Fliegen · bei der Landung wieder drücken (sonst Sturz, keine Punkte). Punkte = Weite in Metern.
 
 ## Aufbau
 - `index.html`, `style.css` – Postkarte (Vorder- und Rückseite)
