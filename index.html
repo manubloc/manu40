@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#ebe8e1">
-  <title>Post für dich ✉</title>
+  <title>Post für dich</title>
   <meta name="description" content="Du bist eingeladen – tippe, um mehr zu erfahren.">
-  <meta property="og:title" content="Post für dich ✉">
+  <meta property="og:title" content="Post für dich">
   <meta property="og:description" content="Du bist eingeladen – tippe, um mehr zu erfahren.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fff'/%3E%3Cpath d='M6 54 L24 26 L32 36 L42 18 L58 54' fill='none' stroke='%23111' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preload" href="fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <!-- Filter für den "handgezeichneten" Rand von Buttons & Feldern -->
@@ -26,14 +26,14 @@
       <!-- VORDERSEITE: Bild + Spiel -->
       <section class="face front" aria-label="Postkarte">
         <canvas id="scene"></canvas>
-        <button class="corner" id="toBack" hidden aria-label="Karte umdrehen">umdrehen ↻</button>
+        <button class="corner" id="toBack" hidden aria-label="Karte umdrehen">umdrehen</button>
         <div class="result-panel" id="resultPanel" hidden>
           <p class="rp-rank" id="rpRank"></p>
           <ol class="rp-top" id="rpTop"></ol>
           <div class="rp-actions">
             <button class="sk-btn primary" id="rpAgain" type="button"><span>Nochmal springen</span></button>
-            <button class="sk-btn" id="rpNext" type="button"><span>Weiter zur Einladung →</span></button>
-            <p class="rp-lock" id="rpLock" hidden>🔒 Einladung erst nach der ersten Landung</p>
+            <button class="sk-btn" id="rpNext" type="button"><span>Weiter zur Einladung</span></button>
+            <p class="rp-lock" id="rpLock" hidden>Die Einladung gibt es erst nach der ersten Landung.</p>
           </div>
         </div>
       </section>
@@ -46,13 +46,39 @@
               <p class="kicker">Hey du – das hier ist</p>
               <h1>Einladung<br>zum <span class="forty">40.</span><br>von <span id="hostName">Manu</span></h1>
             </div>
-            <svg class="stamp" viewBox="0 0 100 120" aria-hidden="true">
-              <path class="stamp-edge" d="M8 8 h84 v104 h-84 z"/>
-              <path d="M18 92 L38 58 L48 70 L62 46 L84 92" />
-              <path d="M56 56 L62 46 L68 56" />
-              <circle cx="30" cy="34" r="7"/>
-              <text x="50" y="108" text-anchor="middle">40</text>
-            </svg>
+            <div class="stamp-wrap" aria-hidden="true">
+              <svg class="stamp" viewBox="-2 -2 104 128">
+                <defs>
+                  <mask id="perf"><rect x="0" y="0" width="100" height="124" fill="#fff"/><g fill="#000"><circle cx="5" cy="0" r="3.1"/><circle cx="5" cy="124" r="3.1"/><circle cx="15" cy="0" r="3.1"/><circle cx="15" cy="124" r="3.1"/><circle cx="25" cy="0" r="3.1"/><circle cx="25" cy="124" r="3.1"/><circle cx="35" cy="0" r="3.1"/><circle cx="35" cy="124" r="3.1"/><circle cx="45" cy="0" r="3.1"/><circle cx="45" cy="124" r="3.1"/><circle cx="55" cy="0" r="3.1"/><circle cx="55" cy="124" r="3.1"/><circle cx="65" cy="0" r="3.1"/><circle cx="65" cy="124" r="3.1"/><circle cx="75" cy="0" r="3.1"/><circle cx="75" cy="124" r="3.1"/><circle cx="85" cy="0" r="3.1"/><circle cx="85" cy="124" r="3.1"/><circle cx="95" cy="0" r="3.1"/><circle cx="95" cy="124" r="3.1"/><circle cx="0" cy="5.5" r="3.1"/><circle cx="100" cy="5.5" r="3.1"/><circle cx="0" cy="14.9" r="3.1"/><circle cx="100" cy="14.9" r="3.1"/><circle cx="0" cy="24.3" r="3.1"/><circle cx="100" cy="24.3" r="3.1"/><circle cx="0" cy="33.7" r="3.1"/><circle cx="100" cy="33.7" r="3.1"/><circle cx="0" cy="43.1" r="3.1"/><circle cx="100" cy="43.1" r="3.1"/><circle cx="0" cy="52.5" r="3.1"/><circle cx="100" cy="52.5" r="3.1"/><circle cx="0" cy="61.9" r="3.1"/><circle cx="100" cy="61.9" r="3.1"/><circle cx="0" cy="71.3" r="3.1"/><circle cx="100" cy="71.3" r="3.1"/><circle cx="0" cy="80.7" r="3.1"/><circle cx="100" cy="80.7" r="3.1"/><circle cx="0" cy="90.1" r="3.1"/><circle cx="100" cy="90.1" r="3.1"/><circle cx="0" cy="99.5" r="3.1"/><circle cx="100" cy="99.5" r="3.1"/><circle cx="0" cy="108.9" r="3.1"/><circle cx="100" cy="108.9" r="3.1"/><circle cx="0" cy="118.3" r="3.1"/><circle cx="100" cy="118.3" r="3.1"/></g></mask>
+                  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f86c4"/><stop offset=".75" stop-color="#bfe0f2"/></linearGradient>
+                </defs>
+                <g mask="url(#perf)">
+                  <rect x="0" y="0" width="100" height="124" fill="#fbf8ef"/>
+                  <rect x="8" y="8" width="84" height="108" fill="url(#sky)"/>
+                  <circle cx="72" cy="30" r="10" fill="#f6b13b"/>
+                  <path d="M8 86 L28 56 L38 66 L54 42 L72 70 L80 62 L92 76 L92 116 L8 116 Z" fill="#2f5d8a"/>
+                  <path d="M28 56 L22 65 L27 63 L31 67 L34 62 Z M54 42 L46 54 L52 51 L56 56 L61 52 Z" fill="#fff"/>
+                  <path d="M8 98 Q40 84 92 92 L92 116 L8 116 Z" fill="#fff"/>
+                  <path d="M8 98 Q40 84 92 92" fill="none" stroke="#9cc3dd" stroke-width="1.2"/>
+                  <g transform="translate(58 84) rotate(-12)"><circle cx="0" cy="-9" r="2.2" fill="#c8312b"/><path d="M0 -7 L-2 -1 L2 3 M-2 -1 L-6 2 M0 -5 L4 -3 M-8 5 L8 1" fill="none" stroke="#1e2a38" stroke-width="1.4" stroke-linecap="round"/></g>
+                  <text x="30" y="47" text-anchor="middle" class="st-num">40</text>
+                  <text x="50" y="111" text-anchor="middle" class="st-txt">MANU · KONSTANZ</text>
+                  <rect x="8" y="8" width="84" height="108" fill="none" stroke="#fbf8ef" stroke-width="1.5"/>
+                </g>
+              </svg>
+              <svg class="postmark" viewBox="0 0 150 80">
+                <g fill="none" stroke="#2b2b33" stroke-width="1.6" opacity=".55">
+                  <circle cx="46" cy="40" r="30"/><circle cx="46" cy="40" r="22"/>
+                  <path d="M80 26 q10 -6 20 0 t20 0 t20 0 M80 36 q10 -6 20 0 t20 0 t20 0 M80 46 q10 -6 20 0 t20 0 t20 0 M80 56 q10 -6 20 0 t20 0 t20 0"/>
+                </g>
+                <g fill="#2b2b33" opacity=".55" font-family="Arial, sans-serif" font-weight="700">
+                  <text x="46" y="38" text-anchor="middle" font-size="7.5">23.01.27</text>
+                  <text x="46" y="48" text-anchor="middle" font-size="6">19 UHR</text>
+                  <path id="pmArc" d="M22 40 A24 24 0 0 1 70 40" fill="none"/>
+                  <text font-size="7" letter-spacing="1"><textPath href="#pmArc" startOffset="50%" text-anchor="middle">KONSTANZ</textPath></text>
+                </g>
+              </svg>
+            </div>
           </div>
 
           <div class="rule"></div>
@@ -115,7 +141,7 @@
           </section>
 
           <div class="actions">
-            <button class="sk-btn primary" id="again" type="button"><span>Nochmal springen ⛷</span></button>
+            <button class="sk-btn primary" id="again" type="button"><span>Nochmal springen</span></button>
             <a class="sk-btn" id="ics" download="manu40.ics"><span>In den Kalender</span></a>
           </div>
           <p class="tiny" id="demoNote" hidden>Demo-Modus: Antworten werden nur auf diesem Gerät gespeichert.</p>
@@ -124,12 +150,9 @@
     </div>
   </main>
 
-  <script src="fonts/felix.js?v=10"></script>
-  <script src="hand.js?v=10"></script>
-  <script>Hand.auto(document.body);</script>
-  <script src="config.js?v=10"></script>
-  <script src="store.js?v=10"></script>
-  <script src="game.js?v=10"></script>
-  <script src="invite.js?v=10"></script>
+  <script src="config.js?v=13"></script>
+  <script src="store.js?v=13"></script>
+  <script src="game.js?v=13"></script>
+  <script src="invite.js?v=13"></script>
 </body>
 </html>

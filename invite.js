@@ -64,13 +64,13 @@
     if (r.landed) {
       const rank = others.filter(x => x.points > mine).length + 1, n = others.length + 1;
       const isBest = !best || mine >= best.points;
-      html = rank === 1 ? `<b>Platz 1!</b> Du führst die Highscore an ♛`
+      html = rank === 1 ? `<b>Platz 1!</b> Du führst die Highscore an! <span class="crown"></span>`
         : `Damit wärst du auf <b>Platz ${rank}</b> von ${n}.` + (rank > 1 ? `<br>Noch ${fmt(others[rank - 2].points - mine + 0.1)} Punkte bis Platz ${rank - 1}.` : "");
       if (!isBest) html += `<br><small>Dein Bestwert bleibt ${fmt(best.points)} Punkte.</small>`;
     } else {
       html = best
         ? `<b>Voll auf die Schnauzn!</b><br>Zählt leider nicht.<br>Dein Bestwert bleibt ${fmt(best.points)} Punkte.`
-        : `<b>Voll auf die Schnauzn!</b><br>Mindestanforderung für Manus 40er: eine saubere Landung.<br>Wer das nicht schafft, kriegt auch kein Après-Ski! 😉`;
+        : `<b>Voll auf die Schnauzn!</b><br>Mindestanforderung für Manus 40er: eine saubere Landung.<br>Wer das nicht schafft, kriegt auch kein Après-Ski!`;
     }
     $("rpRank").innerHTML = html;
     // Top 5 + eigener (geplanter) Platz
@@ -81,9 +81,9 @@
     const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}"><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}</span><span class="pt">${fmt(x.points)}</span></li>`;
     const gi = list.findIndex(x => x.ghost);
     let top = list.slice(0, 5).map(li).join("");
-    if (gi >= 5) top += `<li class="gap">⋮</li>` + li(list[gi], gi);
+    if (gi >= 5) top += `<li class="gap">. . .</li>` + li(list[gi], gi);
     $("rpTop").innerHTML = top;
-    $("rpNext").querySelector("span").textContent = Store.profile() ? "Zur Karte & Highscore →" : "Weiter zur Einladung →";
+    $("rpNext").querySelector("span").textContent = Store.profile() ? "Zur Karte und Highscore" : "Weiter zur Einladung";
     const locked = !Store.best();
     $("rpNext").hidden = locked; $("rpLock").hidden = !locked;
     $("rpAgain").querySelector("span").textContent = locked ? "Nochmal – diesmal mit Landung!" : "Nochmal springen";
@@ -208,7 +208,7 @@
       renderList();
       const me = boardRows.find(r => r.is_me);
       $("boardMe").innerHTML = me
-        ? `Du bist auf <b>Platz ${me.rank}</b> von ${n}.` + (me.rank > 1 ? ` Noch ${fmt(boardRows[me.rank - 2].points - me.points + 0.1)} Punkte bis Platz ${me.rank - 1}.` : " Du führst! ♛")
+        ? `Du bist auf <b>Platz ${me.rank}</b> von ${n}.` + (me.rank > 1 ? ` Noch ${fmt(boardRows[me.rank - 2].points - me.points + 0.1)} Punkte bis Platz ${me.rank - 1}.` : " Du führst!")
         : (Store.profile() ? "" : "Trag oben deinen Namen ein, dann kommst du mit deinem Sprung in die Liste.");
     } catch (e) {
       console.error(e);

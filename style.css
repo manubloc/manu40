@@ -3,19 +3,12 @@
 :root {
   --ink: #161616;
   --ink-soft: #6b6b6b;
-  --paper: #fdfcf8;
+  --paper: #f6f1e5;
   --bg: #ebe8e1;
   --hand: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-/* Einstrich-Handschrift (hand.js): Strichstärke bleibt bei jeder Größe gleich */
-.hw { display: inline-block; white-space: nowrap; line-height: 1; margin-right: .14em; }
-.hw svg { overflow: visible; }
-.hw path { fill: none; stroke: currentColor; stroke-width: var(--hw, 1.5px); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.hw-fb { font-family: var(--hand); }
-h1, h2, b, strong, .facts dd, .sk-btn, .pt, .rp-rank b, .pod .who, .pod .blk, .stats b, .g .nm, .stepper output { --hw: 2.2px; }
-h1 { --hw: 2.6px; }
 html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg);
@@ -45,9 +38,9 @@ body {
 .face {
   position: absolute; inset: 0;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: var(--paper);
-  border-radius: 6px;
-  box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 10px 30px -8px rgba(0,0,0,.28), 0 30px 60px -30px rgba(0,0,0,.25);
+  background: var(--paper) var(--paper-img, none) center / 100% 100% no-repeat;
+  border-radius: 5px 9px 4px 11px;
+  box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 10px 30px -8px rgba(0,0,0,.3), 0 30px 60px -30px rgba(0,0,0,.25);
   overflow: hidden;
 }
 .face::after { /* leichte Papierkörnung */
@@ -97,10 +90,11 @@ body {
 h1 { margin: 0; font-size: 40px; line-height: .95; font-weight: 700; letter-spacing: .3px; }
 h1 .forty { font-size: 64px; display: inline-block; transform: rotate(-4deg) translateY(4px); }
 h2 { margin: 6px 0 8px; font-size: 28px; font-weight: 700; }
-.stamp { width: 74px; flex: none; margin-top: 4px; transform: rotate(4deg); filter: url(#rough); }
-.stamp path, .stamp circle { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-.stamp .stamp-edge { stroke-dasharray: 5 4; }
-.stamp text { font: 700 22px var(--hand); fill: var(--ink); }
+.stamp-wrap { position: relative; width: 86px; flex: none; margin: 2px 4px 0 0; }
+.stamp { width: 86px; display: block; transform: rotate(6deg); filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)) drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
+.stamp .st-num { font: 800 30px Georgia, "Times New Roman", serif; fill: #c8312b; stroke: #fbf8ef; stroke-width: 1.5px; paint-order: stroke; }
+.stamp .st-txt { font: 700 6.4px Arial, sans-serif; letter-spacing: .6px; fill: #1e2a38; }
+.postmark { position: absolute; width: 112px; left: -52px; top: 46px; transform: rotate(-8deg); pointer-events: none; mix-blend-mode: multiply; }
 .rule { height: 10px; margin: 14px 0 10px; filter: url(#rough);
   background: linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat; opacity: .8; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
@@ -145,7 +139,7 @@ h2 { margin: 6px 0 8px; font-size: 28px; font-weight: 700; }
 #personsRow.hide { display: none; }
 .err { color: #111; font-size: 19px; margin: 0 0 6px; min-height: 0; }
 .err:empty { display: none; }
-.err::before { content: "✗ "; }
+.err::before { content: "x "; }
 
 .thanks h2 { margin-bottom: 2px; }
 .thanks p { margin: 0 0 6px; }
@@ -160,7 +154,10 @@ h2 { margin: 6px 0 8px; font-size: 28px; font-weight: 700; }
 .pod .blk { position: relative; display: grid; place-items: center; font-size: 30px; font-weight: 700; }
 .pod .blk::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--ink); border-bottom: 0; border-radius: 6px 9px 0 0; filter: url(#rough); }
 .pod.p1 .blk { height: 74px; } .pod.p2 .blk { height: 52px; } .pod.p3 .blk { height: 38px; font-size: 26px; }
-.pod.p1 .who::before { content: "♛ "; }
+.pod.p1 .who::before { content: ""; display: inline-block; width: 1.1em; height: .8em; margin-right: .2em; vertical-align: -.05em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cpath d='M4 26 L3 8 L13 17 L22 3 L31 16 L41 7 L39 26 Z M5 22 L38 22' fill='none' stroke='%23161616' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+.crown { display: inline-block; } .crown::before { content: ""; display: inline-block; width: 1.1em; height: .8em; margin-right: .2em; vertical-align: -.05em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cpath d='M4 26 L3 8 L13 17 L22 3 L31 16 L41 7 L39 26 Z M5 22 L38 22' fill='none' stroke='%23161616' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat; }
 .pod.me .who { text-decoration: underline wavy; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .pod.empty { visibility: hidden; }
 .rule.thin { margin: 0; }

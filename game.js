@@ -12,6 +12,7 @@
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
+  let paperTex = null, PAPER_P = PAPER; // Papierstruktur (Bild + Muster zum Verdecken)
   let boil = 0;                      // wechselt alle ~140 ms -> "wackelnde" Striche
 
   // ---------- Hilfsfunktionen
@@ -89,6 +90,64 @@
 
   const flakes = Array.from({ length: 34 }, () => ({ x: rnd(), y: rnd(), s: 0.4 + rnd() * 0.8, p: rnd() * 6.28 }));
 
+  // ---------- Postkarten-Papier: vergilbt, fleckig, geknickt
+  function makePaper(w, h) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"), r = mulberry32(1983), m = Math.min(w, h);
+    g.fillStyle = "#f6f1e5"; g.fillRect(0, 0, w, h);
+    // Wolkige Vergilbung
+    for (let i = 0; i < 26; i++) {
+      const x = r() * w, y = r() * h, rad = m * (0.12 + r() * 0.35);
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, `rgba(150,118,62,${0.025 + r() * 0.035})`); gr.addColorStop(1, "rgba(150,118,62,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    // Karton-Struktur: feine Körnung + leichte Leinenprägung
+    const id = g.getImageData(0, 0, w, h), px = id.data;
+    for (let y = 0; y < h; y++) {
+      const ly = (y % 4 === 0 ? -5 : 0);
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4, n = (r() - 0.5) * 16 + ly + (x % 5 === 0 ? -3 : 0);
+        px[i] += n; px[i + 1] += n; px[i + 2] += n * 0.9;
+      }
+    }
+    g.putImageData(id, 0, 0);
+    // Kaffeefleck-Ring (oben rechts, halb über den Rand)
+    const ring = (x, y, rad, a) => {
+      g.save(); g.translate(x, y);
+      g.fillStyle = `rgba(150,112,58,${a * 0.35})`; g.beginPath();
+      for (let i = 0; i <= 40; i++) { const t = i / 40 * 6.283, rr = rad * (1 + Math.sin(t * 3 + 1) * 0.03 + (r() - 0.5) * 0.02); i ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr); }
+      g.fill();
+      g.strokeStyle = `rgba(130,92,40,${a})`; g.lineWidth = m * 0.006; g.stroke();
+      g.restore();
+    };
+    ring(w * 0.9, h * 0.07, m * 0.12, 0.13);
+    ring(w * 0.08, h * 0.93, m * 0.07, 0.08);
+    // Sprenkel und Fasern
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = `rgba(70,52,25,${0.05 + r() * 0.16})`;
+      g.fillRect(r() * w, r() * h, 1 + r() * 1.4, 1 + r() * 1.4);
+    }
+    g.lineWidth = 1;
+    for (let i = 0; i < 140; i++) {
+      const x = r() * w, y = r() * h, l = m * (0.01 + r() * 0.025), a = r() * 6.28;
+      g.strokeStyle = `rgba(90,70,40,${0.05 + r() * 0.07})`;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.6) * l, y + Math.sin(a + 0.6) * l, x + Math.cos(a) * l * 1.6, y + Math.sin(a) * l * 1.6); g.stroke();
+    }
+    // Knickfalte quer
+    const fy = h * 0.47;
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, fy); g.bezierCurveTo(w * 0.3, fy - 3, w * 0.7, fy + 4, w, fy + 1); g.stroke();
+    g.strokeStyle = "rgba(90,70,40,.10)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, fy + 2.5); g.bezierCurveTo(w * 0.3, fy - 0.5, w * 0.7, fy + 6.5, w, fy + 3.5); g.stroke();
+    // Ecken-Knick unten rechts
+    g.strokeStyle = "rgba(90,70,40,.12)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w * 0.86, h); g.lineTo(w, h * 0.92); g.stroke();
+    // Abgegriffene Ränder
+    const v = g.createRadialGradient(w / 2, h / 2, m * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.56);
+    v.addColorStop(0, "rgba(120,90,45,0)"); v.addColorStop(1, "rgba(120,90,45,.16)");
+    g.fillStyle = v; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(110,82,40,.18)"; g.lineWidth = m * 0.012; g.strokeRect(0, 0, w, h);
+    return c;
+  }
+
   // ---------- Kamera
   const cam = { x: 45, y: 50 };
   const w2s = (x, y) => [(x - cam.x) * S + W / 2, H / 2 - (y - cam.y) * S];
@@ -143,13 +202,25 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(o.rot ?? -0.02);
-    window.Hand.draw(ctx, str, 0, 0, size * DPR * 0.86, { align: o.align || "center", weight: o.weight || 700, color: o.color || INK,
-      alpha: o.alpha ?? 1, halo: o.halo, haloColor: PAPER, dpr: DPR, boil, amp: 0.8 });
+    ctx.font = `${o.weight || 700} ${size * DPR}px Caveat, "Segoe Print", cursive`;
+    ctx.textAlign = o.align || "center";
+    ctx.textBaseline = "middle";
+    const p = o.progress ?? 1;
+    if (p <= 0) { ctx.restore(); return; }
+    if (p < 1) {
+      // "wird geschrieben": von links nach rechts freilegen
+      const w = ctx.measureText(str).width, x0 = ctx.textAlign === "center" ? -w / 2 : ctx.textAlign === "right" ? -w : 0;
+      ctx.beginPath(); ctx.rect(x0 - 10 * DPR, -size * DPR, (w + 20 * DPR) * p, size * DPR * 2); ctx.clip();
+    }
+    ctx.globalAlpha = o.alpha ?? 1;
+    if (o.halo) { ctx.lineWidth = 6 * DPR; ctx.strokeStyle = PAPER_P; ctx.lineJoin = "round"; ctx.strokeText(str, 0, 0); }
+    ctx.fillStyle = o.color || INK;
+    ctx.fillText(str, 0, 0);
     ctx.restore();
   }
 
   // ---------- Szene
-  function viewRange() { const half = W / 2 / S; return [cam.x - half - 8, cam.x + half + 8]; }
+  function viewRange() { const half = W / 2 / S; return [cam.x - half - 20, cam.x + half + 20]; }
 
   function drawRange(range, px, sc, color, w, caps) {
     const home = homeCam();
@@ -158,7 +229,7 @@
     const pts = [];
     for (const m of range) { const s = tx(m[0], m[1]); if (s[0] > -300 && s[0] < W + 300) pts.push([s[0], s[1], Math.round(m[0] * 3 + px * 1000)]); }
     // Fläche unter der Kette mit Papier füllen, damit die hintere Kette verdeckt wird
-    ctx.fillStyle = PAPER; ctx.beginPath();
+    ctx.fillStyle = PAPER_P; ctx.beginPath();
     pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
     if (pts.length) { ctx.lineTo(pts[pts.length - 1][0], H); ctx.lineTo(pts[0][0], H); ctx.closePath(); ctx.fill(); }
     stroke(pts, { color, w, amp: 0.7, sharp: true });
@@ -248,7 +319,7 @@
     const [x0, x1] = viewRange();
     // ferner Waldrücken
     const rid = []; for (let x = x0; x <= x1; x += 2) rid.push([x, ridgeY(x)]);
-    ctx.fillStyle = PAPER; ctx.beginPath();
+    ctx.fillStyle = PAPER_P; ctx.beginPath();
     rid.forEach((p, i) => { const s2 = w2s(p[0], p[1]); i ? ctx.lineTo(s2[0], s2[1]) : ctx.moveTo(s2[0], s2[1]); });
     ctx.lineTo(W + 10, H + 10); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.fill();
     for (const t of trees) if (t.layer === 3 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
@@ -261,7 +332,7 @@
     for (const t of trees) if ((t.layer === 1 || t.layer === 2) && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
 
     // Fläche unter dem Profil mit Papier füllen (verdeckt Berge)
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = PAPER_P;
     ctx.beginPath();
     let first = true;
     for (let x = x0; x <= x1; x += 1) { const s = w2s(x, x <= EDGE ? inrunY(x) : landY(x)); if (first) { ctx.moveTo(s[0], s[1]); first = false; } else ctx.lineTo(s[0], s[1]); }
@@ -299,29 +370,37 @@
       text(String(d), s[0], s[1], 14, { weight: 600, color: "#5f5d59", rot: 0 });
     }
 
-    const lying = state === "crashed" || (state === "result" && result && !result.landed);
-    for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6 && !(lying && Math.abs(t.x - sk.x) < 9)) drawTree(t);
+    for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
 
     // Tor "40" auf der Anfahrt – man fährt hindurch
-    if (x0 < GATE_X + 12 && x1 > GATE_X - 12) {
-      const l = GATE_X - 6, r = GATE_X + 6, hgt = 14;
+    if (x0 < GATE_X + 14 && x1 > GATE_X - 14) {
+      const l = GATE_X - 7, r = GATE_X + 7, hgt = 16, bh = 5.2;
       const yl = inrunY(l), yr = inrunY(r);
-      wline([[l, yl], [l, yl + hgt]], { w: 1.8 });
-      wline([[r, yr], [r, yr + hgt]], { w: 1.8 });
-      const tl = yl + hgt - 0.4, tr = yr + hgt - 0.4;
-      wline([[l, tl], [(l + r) / 2, (tl + tr) / 2 - 1.1], [r, tr]], { w: 1.4, step: 1.5 });
-      wline([[l, tl - 3.6], [(l + r) / 2, (tl + tr) / 2 - 4.5], [r, tr - 3.6]], { w: 1.4, step: 1.5 });
-      wline([[l + 0.2, yl + hgt], [l - 0.5, yl + hgt + 1.3], [l + 0.9, yl + hgt + 0.9]], { w: 1.2 });
-      wline([[r - 0.2, yr + hgt], [r + 0.5, yr + hgt + 1.3], [r - 0.9, yr + hgt + 0.9]], { w: 1.2 });
-      const s2 = w2s((l + r) / 2, (tl + tr) / 2 - 2.6);
-      text("40", s2[0], s2[1], S / DPR * 4.4, { rot: Math.atan2(yl - yr, r - l) * 0.9 });
+      const tl = yl + hgt, tr = yr + hgt;            // Oberkante der Fahne
+      wline([[l, yl], [l, tl + 1]], { w: 1.9 });
+      wline([[r, yr], [r, tr + 1]], { w: 1.9 });
+      // Fahne als Fläche (verdeckt Bäume dahinter) + Rand
+      const q = [w2s(l, tl), w2s(r, tr), w2s(r, tr - bh), w2s(l, tl - bh)];
+      ctx.fillStyle = PAPER_P; ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
+      wline([[l, tl], [r, tr], [r, tr - bh], [l, tl - bh], [l, tl]], { w: 1.5, step: 1.5 });
+      wline([[l, tl - 0.6], [r, tr - 0.6]], { w: 0.9, color: "#5f5d59", step: 1.5 });
+      wline([[l, tl - bh + 0.6], [r, tr - bh + 0.6]], { w: 0.9, color: "#5f5d59", step: 1.5 });
+      // "40" liegt auf der Fahne: Schrift entlang der Fahnenkante geschert
+      const [ax, ay] = w2s(l, tl - bh / 2), [bx2, by2] = w2s(r, tr - bh / 2);
+      const len = Math.hypot(bx2 - ax, by2 - ay), ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
+      ctx.save();
+      ctx.transform(ux, uy, 0, 1, (ax + bx2) / 2, (ay + by2) / 2);
+      ctx.font = `700 ${bh * S * 1.55}px Caveat, cursive`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = INK; ctx.fillText("40", 0, bh * S * 0.1);
+      ctx.restore();
     }
   }
 
   function drawForeground() {
     const [x0, x1] = viewRange();
     const fr = []; for (let x = x0; x <= x1; x += 2) fr.push([x, frontY(x)]);
-    ctx.fillStyle = PAPER; ctx.beginPath();
+    ctx.fillStyle = PAPER_P; ctx.beginPath();
     fr.forEach((p, i) => { const s2 = w2s(p[0], p[1]); i ? ctx.lineTo(s2[0], s2[1]) : ctx.moveTo(s2[0], s2[1]); });
     ctx.lineTo(W + 10, H + 10); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.fill();
     wline(fr, { w: 1.3, step: 2.5, color: "#4a4946", seed: 3 });
@@ -331,8 +410,7 @@
       const y = frontY(x) - 2.5 - h * 3, r = 2 + h * 2;
       wline([[x - r, y], [x - r * 0.5, y + r * 0.35], [x, y + r * 0.45], [x + r * 0.5, y + r * 0.35], [x + r, y]], { w: 1.1, color: "#5f5d59", step: 1.2, seed: 5 });
     }
-    const lying2 = state === "crashed" || (state === "result" && result && !result.landed);
-    for (const t of trees) if (t.layer === -1 && t.x > x0 - 10 && t.x < x1 + 10 && !(lying2 && Math.abs(t.x - sk.x) < 10)) drawTree(t);
+    for (const t of trees) if (t.layer === -1 && t.x > x0 - 10 && t.x < x1 + 10) drawTree(t);
   }
 
   function drawFlakes(dt) {
@@ -399,9 +477,6 @@
   }
 
   function drawSkierAt(x, y, ang, P, opt = {}) {
-    // Papier-Rand, damit die Figur sich von Bäumen/Strichen abhebt
-    const sline = (pts, key, o = {}) => { slineRaw(pts, key, { ...o, color: PAPER, w: (o.w ?? 1.6) + 3.2, alpha: 1 }); slineRaw(pts, key, o); };
-    const scircle = (cx, cy, r, key, o = {}) => { scircleRaw(cx, cy, r, key, { ...o, color: PAPER, w: (o.w ?? 1.6) + 3.2 }); scircleRaw(cx, cy, r, key, o); };
     const sc = S * 3.6 * (opt.big || 1);
     const [ox, oy] = w2s(x, y);
     const c = Math.cos(ang), s = Math.sin(ang);
@@ -446,7 +521,9 @@
 
   // ---------- Spielzustand
   const sk = { x: 6.5, y: 58, v: 0, vx: 0, vy: 0, ang: 0, crouch: 0, flyMix: 0, landMix: 0, spin: 0 };
-  let state = "teaser"; // teaser | ready | inrun | air | landed | crashed | result
+  let state = "intro"; // intro | teaser | ready | inrun | air | landed | crashed | result
+  let introT = 0;
+  const INTRO_END = 4.6;
   let pressed = false, pressAt = 0, now = 0;
   let releaseX = null, popQuality = "", popShowUntil = 0;
   let result = null, resultAt = 0, firstPlay = true, attempts = 0;
@@ -549,11 +626,11 @@
 
   // ---------- Darstellung pro Frame
   function render(dt) {
-    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    if (paperTex) ctx.drawImage(paperTex, 0, 0); else { ctx.fillStyle = PAPER_P; ctx.fillRect(0, 0, W, H); }
 
     // Kamera nachführen
     let tx, ty;
-    if (state === "teaser" || state === "ready") { const h = homeCam(); tx = h.x; ty = h.y; }
+    if (state === "intro" || state === "teaser" || state === "ready") { const h = homeCam(); tx = h.x; ty = h.y; }
     else {
       const lead = state === "air" ? 16 : state === "inrun" ? 8 : 0;
       tx = Math.max(homeCam().x, sk.x + lead);
@@ -565,6 +642,20 @@
     const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
     cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f;
 
+    let reveal = 1;
+    if (state === "intro") {
+      introT += dt;
+      reveal = clamp((introT - 2.3) / 1.3, 0, 1);
+      if (introT >= INTRO_END) state = "teaser";
+    }
+    ctx.save();
+    if (reveal < 1) {
+      // Szene zeichnet sich von links nach rechts ein
+      const ex = reveal * (W + 80 * DPR) - 40 * DPR;
+      ctx.beginPath(); ctx.moveTo(-10, -10);
+      for (let y = -10; y <= H + 10; y += 24 * DPR) ctx.lineTo(ex + Math.sin(y * 0.02 + introT * 3) * 18 * DPR, y);
+      ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.clip();
+    }
     drawMountains();
     drawGround();
     drawForeground();
@@ -602,6 +693,7 @@
 
     drawParts(dt);
     drawFlakes(dt);
+    ctx.restore();
     drawHud();
   }
 
@@ -611,10 +703,12 @@
     hintPulse += 0.05;
     const pulse = 0.55 + 0.45 * Math.sin(hintPulse * 1.6);
 
-    if (state === "teaser") {
-      text("Post für dich!", cx, 12 * u, sz(46), { rot: -0.035, halo: true });
-      text("Du bist eingeladen …", cx, 21 * u, sz(28), { weight: 600, rot: -0.02, halo: true });
-      text("tippe, um mehr zu erfahren", cx, 30 * u, sz(27), { weight: 600, alpha: 0.45 + 0.55 * pulse, halo: true, rot: 0.01 });
+    if (state === "intro" || state === "teaser") {
+      const T = state === "intro" ? introT : 99;
+      const p1 = clamp((T - 0.5) / 1.2, 0, 1), p2 = clamp((T - 1.6) / 0.8, 0, 1), p3 = clamp((T - 3.4) / 1.1, 0, 1);
+      text("Post für dich!", cx, 12 * u, sz(46), { rot: -0.035, halo: true, progress: p1 });
+      text("Du bist eingeladen …", cx, 21 * u, sz(28), { weight: 600, rot: -0.02, halo: true, progress: p2 });
+      text("tippe, um mehr zu erfahren", cx, 30 * u, sz(27), { weight: 600, alpha: state === "intro" ? 1 : 0.45 + 0.55 * pulse, halo: true, rot: 0.01, progress: p3 });
       return;
     }
     if (state === "ready") {
@@ -648,7 +742,7 @@
         text("(bei der Landung gedrückt halten)", cx, 20.5 * u, sz(20), { weight: 600, halo: true, color: "#5f5d59" });
       }
       if (state === "result" && now - resultAt > 0.7 && Game.flipLabel) {
-        text(Game.flipLabel || "tippe, um die Karte umzudrehen ↻", cx, 33.5 * u, sz(23), { weight: 600, alpha: pulse, halo: true });
+        text(Game.flipLabel || "tippe, um die Karte umzudrehen", cx, 33.5 * u, sz(23), { weight: 600, alpha: pulse, halo: true });
       }
     }
   }
@@ -666,6 +760,7 @@
     if (Game.paused) return;
     if (pressed) return;
     pressed = true; pressAt = now;
+    if (state === "intro") { introT = INTRO_END; state = "teaser"; pressed = false; return; }
     if (state === "teaser" || state === "ready") { start(); return; }
     if (state === "result") { pressed = false; }
   }
@@ -688,7 +783,10 @@
     DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = Math.max(10, Math.round(r.width * DPR)); H = Math.max(10, Math.round(r.height * DPR));
     canvas.width = W; canvas.height = H; S = W / VIEW_W;
-    if (state === "teaser" || state === "ready") Object.assign(cam, homeCam());
+    paperTex = makePaper(W, H);
+    PAPER_P = ctx.createPattern(paperTex, "no-repeat");
+    try { document.documentElement.style.setProperty("--paper-img", `url(${paperTex.toDataURL("image/jpeg", 0.82)})`); } catch {}
+    if (state === "intro" || state === "teaser" || state === "ready") Object.assign(cam, homeCam());
     ctx.lineCap = "round"; ctx.lineJoin = "round";
   }
   window.addEventListener("resize", resize);
