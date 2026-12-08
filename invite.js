@@ -51,7 +51,7 @@
     } catch (e) { console.warn(e); }
     T("Hey du – das hier ist", 90, 150, 56, { color: soft });
     T("Einladung", 90, 270, 130, { rot: -0.02 });
-    T("zum", 90, 420, 110); T("40.", 330, 440, 210, { rot: -0.05 });
+    T("zum", 90, 420, 110); T("40er", 330, 440, 210, { rot: -0.05 });
     T("von " + C.host, 90, 560, 120, { rot: -0.015 });
     L([[90, 610], [400, 606], [700, 612], [990, 607]], 3);
     const rows = [["Wann", C.dateLabel], ["", C.timeLabel], ["Wo", C.street + ", " + C.floor], ["", C.city], ["Motto", C.motto], ["Mindestalter", C.ageLimit]];
