@@ -10,8 +10,8 @@
   <meta property="og:url" content="https://manubloc.github.io/manu40/">
   <meta property="og:title" content="Geburtstagseinladung für dich">
   <meta property="og:description" content="Eine kleine Postkarte für dich – tippen, um sie zu öffnen.">
-  <meta property="og:image" content="https://manubloc.github.io/manu40/og.jpg?v=24">
-  <meta property="og:image:secure_url" content="https://manubloc.github.io/manu40/og.jpg?v=24">
+  <meta property="og:image" content="https://manubloc.github.io/manu40/og.jpg?v=26">
+  <meta property="og:image:secure_url" content="https://manubloc.github.io/manu40/og.jpg?v=26">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -20,11 +20,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fff'/%3E%3Cpath d='M6 54 L24 26 L32 36 L42 18 L58 54' fill='none' stroke='%23111' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preload" href="fonts/reenie-beanie-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=26">
   <script>
     // Neue Version vorhanden? Dann einmal frisch laden (umgeht den Seiten-Cache)
     (function () {
-      var V = 24;
+      var V = 26;
       fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.v > V) { var u = new URL(location.href); if (u.searchParams.get("v") !== String(d.v)) { u.searchParams.set("v", d.v); location.replace(u.toString()); } }
       }).catch(function () {});
@@ -63,7 +63,7 @@
 
       <!-- RÜCKSEITE: Einladung, Zusage, Highscore -->
       <section class="face back" aria-label="Einladung">
-        <div class="back-scroll" id="backScroll">
+        <div class="back-scroll" id="backScroll"><div class="back-paper" id="backPaper">
           <div class="back-head">
             <div>
               <h1>Einladung zum 40er<br>von <span id="hostName">Manu</span></h1>
@@ -173,13 +173,14 @@
           </div>
           <p class="tiny" id="demoNote" hidden>Demo-Modus: Antworten werden nur auf diesem Gerät gespeichert.</p>
         </div>
+        </div>
       </section>
     </div>
   </main>
 
-  <script src="config.js?v=24"></script>
-  <script src="store.js?v=24"></script>
-  <script src="game.js?v=24"></script>
-  <script src="invite.js?v=24"></script>
+  <script src="config.js?v=26"></script>
+  <script src="store.js?v=26"></script>
+  <script src="game.js?v=26"></script>
+  <script src="invite.js?v=26"></script>
 </body>
 </html>

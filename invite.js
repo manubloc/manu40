@@ -89,6 +89,17 @@
     btn.textContent = old;
   });
 
+  // ---- Papier der Rückseite in voller Länge erzeugen
+  let paperH = 0, paperW = 0, paperT = null;
+  function backPaper() {
+    const el = $("backPaper"), w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h || (Math.abs(h - paperH) < 40 && w === paperW)) return;
+    paperH = h; paperW = w;
+    const k = Math.min(1.5, window.devicePixelRatio || 1);
+    try { el.style.setProperty("--back-img", `url(${Game.makePaper(Math.round(w * k), Math.round(h * k)).toDataURL("image/jpeg", 0.82)})`); } catch (e) { console.warn(e); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(paperT); paperT = setTimeout(backPaper, 250); }).observe($("backPaper"));
+
   // ---- Umdrehen
   let lastResult = null;
   let unsent = null; // bester gelandeter Sprung, der noch keinen Namen hat

@@ -79,11 +79,14 @@ body {
 .result-panel { max-width: 520px; margin: 0 auto; }
 .rp-lock { margin: 0; text-align: center; font-size: 24px; color: var(--ink-soft); }
 .rp-actions .sk-btn { width: 100%; margin: 0; min-height: 44px; }
-.back { transform: rotateY(180deg); }
+.back { transform: rotateY(180deg); background-image: none; }
+/* Papier läuft mit dem Inhalt mit (Flecken bleiben an ihrer Stelle auf der Karte) */
+.back-paper { min-height: 100%; max-width: 560px; margin: 0 auto;
+  padding: max(22px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
+  background: var(--paper) var(--back-img, none) top left / 100% 100% no-repeat; }
 .back-scroll {
   position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  padding: max(22px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
-  max-width: 560px; margin: 0 auto; right: 0; left: 0;
+  padding: 0;
   font-size: 28px; line-height: 1.15;
 }
 .back-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 150px; }
