@@ -23,3 +23,6 @@ python3 -m http.server 8000
 Dann http://localhost:8000 öffnen.
 
 Schrift: Caveat (SIL Open Font License, siehe `fonts/OFL.txt`).
+
+## Änderungen veröffentlichen
+Bei jeder Änderung die Zahl in `version.json` **und** `var V` in `index.html` (plus die `?v=`-Endungen) hochzählen – dann laden alle Gäste automatisch die neue Version, auch wenn ihr Browser die alte zwischengespeichert hat.
