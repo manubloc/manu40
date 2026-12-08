@@ -202,7 +202,7 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(o.rot ?? -0.02);
-    ctx.font = `${o.weight || 700} ${size * DPR}px Caveat, "Segoe Print", cursive`;
+    ctx.font = `400 ${size * DPR * 1.3}px Reenie, "Segoe Print", cursive`;
     ctx.textAlign = o.align || "center";
     ctx.textBaseline = "middle";
     const p = o.progress ?? 1;
@@ -390,7 +390,7 @@
       const len = Math.hypot(bx2 - ax, by2 - ay), ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
       ctx.save();
       ctx.transform(ux, uy, 0, 1, (ax + bx2) / 2, (ay + by2) / 2);
-      ctx.font = `700 ${bh * S * 1.55}px Caveat, cursive`;
+      ctx.font = `400 ${bh * S * 2.1}px Reenie, cursive`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = INK; ctx.fillText("40", 0, bh * S * 0.1);
       ctx.restore();
@@ -620,7 +620,7 @@
 
   function finish() {
     state = "result"; resultAt = now; firstPlay = false;
-    if (result && result.landed) document.getElementById("toBack").hidden = false;
+    // "umdrehen" erst, wenn gelandet und Name eingetragen (invite.js schaltet frei)
     if (Game.onResult) Game.onResult(result);
   }
 
@@ -698,8 +698,8 @@
   }
 
   function drawHud() {
-    const cx = W / 2, u = W / 100; // u ~ 1% der Breite in Pixel
-    const sz = px => px * (W / DPR) / 360; // auf 360px Breite ausgelegte Schriftgrößen
+    const B = Math.min(W, H * 0.66), cx = W / 2, u = B / 100;
+    const sz = px => px * (B / DPR) / 360; // auf 360px Breite ausgelegte Schriftgrößen
     hintPulse += 0.05;
     const pulse = 0.55 + 0.45 * Math.sin(hintPulse * 1.6);
 
@@ -747,7 +747,7 @@
     }
   }
   function rules(y, sz) {
-    const cx = W / 2, u = W / 100;
+    const cx = W / 2, u = Math.min(W, H * 0.66) / 100;
     text("halten = Schuss fahren", cx, y, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
     text("loslassen = abspringen & fliegen", cx, y + 5.5 * u, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
     text("bei der Landung wieder drücken!", cx, y + 11 * u, sz(20), { weight: 600, halo: true, color: "#4a4946", rot: 0 });
@@ -782,7 +782,7 @@
     const r = canvas.getBoundingClientRect();
     DPR = Math.min(2.5, window.devicePixelRatio || 1);
     W = Math.max(10, Math.round(r.width * DPR)); H = Math.max(10, Math.round(r.height * DPR));
-    canvas.width = W; canvas.height = H; S = W / VIEW_W;
+    canvas.width = W; canvas.height = H; S = Math.min(W, H * 0.66) / VIEW_W;
     paperTex = makePaper(W, H);
     PAPER_P = ctx.createPattern(paperTex, "no-repeat");
     try { document.documentElement.style.setProperty("--paper-img", `url(${paperTex.toDataURL("image/jpeg", 0.82)})`); } catch {}
@@ -814,5 +814,5 @@
 
   resetRun();
   const go = () => { resize(); requestAnimationFrame(t => { last = t; frame(t); }); };
-  (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 30px Caveat'), new Promise(r => setTimeout(r, 1500))]).then(go) : go();
+  (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('400 30px Reenie'), new Promise(r => setTimeout(r, 1500))]).then(go) : go();
 })();

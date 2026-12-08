@@ -48,6 +48,10 @@
   Game.onFlipRequest = flipToBack;
   $("toBack").addEventListener("click", e => { e.stopPropagation(); flipToBack(); });
   $("again").addEventListener("click", flipToFront);
+  $("toBoard").addEventListener("click", () => {
+    const sc = $("backScroll"), b = document.querySelector(".board");
+    sc.scrollTo({ top: b.offsetTop - 12, behavior: "smooth" });
+  });
 
   // ---- Ergebnis-Karte nach jedem Sprung (Loop: nochmal oder weiter)
   const panel = $("resultPanel");
@@ -76,19 +80,43 @@
     // Top 5 + eigener (geplanter) Platz
     const list = others.slice();
     const ghostPts = Math.max(mine || 0, best ? best.points : 0);
-    if (ghostPts > 0) list.push({ name: (Store.profile() || {}).name || "Du", points: ghostPts, ghost: true });
+    if (ghostPts > 0) list.push({ name: Store.name() || "Du", points: ghostPts, ghost: true });
     list.sort((a, b) => b.points - a.points);
-    const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}"><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}</span><span class="pt">${fmt(x.points)}</span></li>`;
+    const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}" ${x.ghost ? 'role="button" tabindex="0" data-me="1"' : ""}><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}${x.ghost ? ' <small class="edit">' + (Store.name() ? "ändern" : "Name eintragen") + "</small>" : ""}</span><span class="pt">${fmt(x.points)}</span></li>`;
     const gi = list.findIndex(x => x.ghost);
     let top = list.slice(0, 5).map(li).join("");
     if (gi >= 5) top += `<li class="gap">. . .</li>` + li(list[gi], gi);
     $("rpTop").innerHTML = top;
     $("rpNext").querySelector("span").textContent = Store.profile() ? "Zur Karte und Highscore" : "Weiter zur Einladung";
-    const locked = !Store.best();
+    $("rpName").hidden = true;
+    const meRow = $("rpTop").querySelector("[data-me]");
+    if (meRow) meRow.onclick = meRow.onkeydown = ev => {
+      if (ev.type === "keydown" && ev.key !== "Enter") return;
+      $("rpNameIn").value = Store.name(); $("rpName").hidden = false; $("rpNameIn").focus();
+    };
+    // Noch kein Name: Feld gleich anzeigen
+    if (r.landed && !Store.name()) $("rpName").hidden = false;
+    const noLanding = !Store.best(), noName = !Store.name();
+    const locked = noLanding || noName;
     $("rpNext").hidden = locked; $("rpLock").hidden = !locked;
-    $("rpAgain").querySelector("span").textContent = locked ? "Nochmal – diesmal mit Landung!" : "Nochmal springen";
+    $("rpLock").textContent = noLanding ? "Die Einladung gibt es erst nach der ersten Landung." : "Trag deinen Namen ein, dann geht's weiter zur Einladung.";
+    $("rpAgain").querySelector("span").textContent = noLanding ? "Nochmal – diesmal mit Landung!" : "Nochmal springen";
     panel.hidden = false;
   }
+  $("rpName").addEventListener("submit", async e => {
+    e.preventDefault();
+    const nm = $("rpNameIn").value.trim().replace(/\s+/g, " ");
+    if (nm.length < 2) { $("rpNameIn").focus(); return; }
+    Store.saveName(nm);
+    $("name").value = nm;
+    const prof = Store.profile();
+    if (prof && prof.name !== nm) { try { await Store.submitRsvp({ ...prof, name: nm }); } catch (err) { console.warn(err); } }
+    const best = unsent || Store.best();
+    try { if (best) await Store.submitScore(nm, best.points, best.distance); unsent = null; } catch (err) { console.warn(err); }
+    unlock();
+    if (lastResult) showPanel(lastResult);
+    loadBoard();
+  });
   $("rpAgain").addEventListener("click", e => { e.stopPropagation(); hidePanel(); Game.toReady(); });
   $("rpNext").addEventListener("click", e => { e.stopPropagation(); hidePanel(); flipToBack(); });
   $("toBack").addEventListener("click", hidePanel);
@@ -99,9 +127,9 @@
     if (!r.landed) return;
     const best = Store.best();
     if (!best || r.points > best.points) Store.saveBest({ points: r.points, distance: r.distance });
-    const prof = Store.profile();
-    if (prof && prof.name) {
-      try { await Store.submitScore(prof.name, r.points, r.distance); } catch (e) { console.warn(e); }
+    const nm = Store.name();
+    if (nm) {
+      try { await Store.submitScore(nm, r.points, r.distance); } catch (e) { console.warn(e); }
     } else if (!unsent || r.points > unsent.points) unsent = r;
   };
 
@@ -222,9 +250,11 @@
   }
 
   // Wer schon mal gelandet ist, darf die Karte jederzeit umdrehen
-  if (Store.best()) $("toBack").hidden = false;
+  const unlock = () => { $("toBack").hidden = !(Store.best() && Store.name()); };
+  unlock();
 
   // Startzustand Rückseite
+  if (Store.name()) $("name").value = Store.name();
   const prof0 = Store.profile();
   if (prof0 && prof0.name) showThanks(prof0); else showForm(null);
 

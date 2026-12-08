@@ -9,8 +9,8 @@
   <meta property="og:title" content="Post für dich">
   <meta property="og:description" content="Du bist eingeladen – tippe, um mehr zu erfahren.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fff'/%3E%3Cpath d='M6 54 L24 26 L32 36 L42 18 L58 54' fill='none' stroke='%23111' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preload" href="fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="preload" href="fonts/reenie-beanie-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <!-- Filter für den "handgezeichneten" Rand von Buttons & Feldern -->
@@ -30,6 +30,10 @@
         <div class="result-panel" id="resultPanel" hidden>
           <p class="rp-rank" id="rpRank"></p>
           <ol class="rp-top" id="rpTop"></ol>
+          <form class="rp-name" id="rpName" hidden autocomplete="on">
+            <input id="rpNameIn" maxlength="40" autocomplete="name" placeholder="Dein Name">
+            <button class="sk-btn primary" type="submit"><span>Eintragen</span></button>
+          </form>
           <div class="rp-actions">
             <button class="sk-btn primary" id="rpAgain" type="button"><span>Nochmal springen</span></button>
             <button class="sk-btn" id="rpNext" type="button"><span>Weiter zur Einladung</span></button>
@@ -85,12 +89,13 @@
 
           <dl class="facts">
             <dt>Wann</dt><dd><span id="fDate"></span><br><span id="fTime"></span></dd>
-            <dt>Wo</dt><dd><a id="fMap" target="_blank" rel="noopener"><span id="fStreet"></span>, <span id="fFloor"></span><br><span id="fCity"></span></a></dd>
+            <dt>Wo</dt><dd><a id="fMap" target="_blank" rel="noopener"><span id="fStreet"></span><br><span id="fFloor"></span> · <span id="fCity"></span></a></dd>
             <dt>Motto</dt><dd id="fMotto"></dd>
             <dt>Mindest&shy;alter</dt><dd id="fAge"></dd>
           </dl>
 
           <p class="myscore" id="myScore"></p>
+          <button class="linkish" id="toBoard" type="button">zur Highscore</button>
 
           <div class="rule"></div>
 
@@ -150,9 +155,9 @@
     </div>
   </main>
 
-  <script src="config.js?v=13"></script>
-  <script src="store.js?v=13"></script>
-  <script src="game.js?v=13"></script>
-  <script src="invite.js?v=13"></script>
+  <script src="config.js?v=15"></script>
+  <script src="store.js?v=15"></script>
+  <script src="game.js?v=15"></script>
+  <script src="invite.js?v=15"></script>
 </body>
 </html>

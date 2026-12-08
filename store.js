@@ -40,6 +40,8 @@
     remote,
     device,
     profile: () => get("m40.profile", null),          // {name, attending, persons, message}
+    name: () => (get("m40.profile", null) || {}).name || get("m40.name", ""),
+    saveName: n => set("m40.name", n),
     saveProfile: p => set("m40.profile", p),
     best: () => get("m40.best", null),                 // {points, distance}
     saveBest: b => set("m40.best", b),
