@@ -12,7 +12,7 @@ window.INVITE_CONFIG = {
   floor: "3. OG",
   city: "78467 Konstanz",
   motto: "Après-Ski",
-  ageLimit: "18 Jahre ;)",
+  ageLimit: "18 Jahre",
 
   // Kalendereintrag (lokale Zeit)
   icsStart: "20270123T200000",

@@ -86,16 +86,15 @@ body {
   max-width: 560px; margin: 0 auto; right: 0; left: 0;
   font-size: 28px; line-height: 1.15;
 }
-.back-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.back-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 150px; }
 .kicker { margin: 0 0 2px; font-size: 26px; color: var(--ink-soft); }
-h1 { margin: 0; font-size: 53px; line-height: .95; font-weight: 400; letter-spacing: .3px; }
+h1 { margin: 6px 0 0; font-size: 34px; line-height: 1.1; white-space: nowrap; font-weight: 400; letter-spacing: .3px; }
 h1 .forty { font-size: 84px; display: inline-block; transform: rotate(-4deg) translateY(4px); }
 h2 { margin: 6px 0 8px; font-size: 37px; font-weight: 400; }
-.stamp-wrap { position: relative; width: 86px; flex: none; margin: 2px 4px 0 0; }
-.stamp { width: 86px; display: block; transform: rotate(6deg); filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)) drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
+.stamp-wrap { position: relative; width: 92px; flex: none; margin: 2px 4px 0 0; }
+.stamp { width: 92px; display: block; transform: rotate(6deg); filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)) drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
 .stamp .st-num { font: 800 30px Georgia, "Times New Roman", serif; fill: #c8312b; stroke: #fbf8ef; stroke-width: 1.5px; paint-order: stroke; }
-.stamp .st-txt { font: 700 6.4px Arial, sans-serif; letter-spacing: .6px; fill: #1e2a38; }
-.postmark { position: absolute; width: 112px; left: -52px; top: 46px; transform: rotate(-8deg); pointer-events: none; mix-blend-mode: multiply; }
+.postmark { position: absolute; width: 165px; left: -80px; top: 66px; transform: rotate(-8deg); pointer-events: none; mix-blend-mode: multiply; }
 .rule { height: 10px; margin: 14px 0 10px; filter: url(#rough);
   background: linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat; opacity: .8; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
@@ -104,6 +103,8 @@ h2 { margin: 6px 0 8px; font-size: 37px; font-weight: 400; }
 .facts a { color: inherit; text-decoration: none; }
 .myscore { margin: 14px 0 0; font-size: 29px; }
 .myscore:empty { display: none; }
+.smiley { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.2em; margin-left: .25em; }
+.smiley path { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .myscore b { font-size: 34px; }
 
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }

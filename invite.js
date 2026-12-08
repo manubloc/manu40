@@ -16,6 +16,8 @@
   $("fCity").textContent = C.city;
   $("fMotto").textContent = C.motto;
   $("fAge").textContent = C.ageLimit;
+  // handgezeichneter, leicht wackeliger Zwinker-Smiley
+  $("fAge").insertAdjacentHTML("beforeend", '<svg class="smiley" viewBox="0 0 40 40" aria-label="Zwinker-Smiley"><path d="M20 3.5 C30 3 37 10 36.5 20 C36 30 29 37 19.5 36.5 C10 36 3.5 29.5 4 19.5 C4.5 10.5 10.5 4 20.5 3.8"/><path d="M12.5 15.5 C13 14.8 14.6 14.6 15.4 15.6"/><path d="M25 13.5 L25.3 18"/><path d="M11 24 C14 30 25 31.5 29.5 23.5"/></svg>');
   $("fMap").href = "https://maps.google.com/?q=" + encodeURIComponent(C.street + ", " + C.city);
   $("demoNote").hidden = Store.remote;
 
@@ -49,16 +51,25 @@
       await img.decode();
       g.save(); g.translate(880, 190); g.rotate(0.1); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.drawImage(img, -104, -128); g.restore();
     } catch (e) { console.warn(e); }
-    T("Hey du – das hier ist", 90, 150, 56, { color: soft });
-    T("Einladung", 90, 270, 130, { rot: -0.02 });
-    T("zum", 90, 420, 110); T("40er", 330, 440, 210, { rot: -0.05 });
-    T("von " + C.host, 90, 560, 120, { rot: -0.015 });
-    L([[90, 610], [400, 606], [700, 612], [990, 607]], 3);
+    T("Einladung zum 40er", 90, 450, 104, { rot: -0.015 });
+    T("von " + C.host, 90, 570, 104, { rot: -0.01 });
+    L([[90, 640], [400, 636], [700, 642], [990, 637]], 3);
     const rows = [["Wann", C.dateLabel], ["", C.timeLabel], ["Wo", C.street + ", " + C.floor], ["", C.city], ["Motto", C.motto], ["Mindestalter", C.ageLimit]];
-    let y = 710;
-    for (const [k, v] of rows) { if (k) T(k, 90, y, 52, { color: soft }); T(v, 390, y, 68); y += 84; }
+    let y = 750;
+    for (const [k, v] of rows) {
+      if (k) T(k, 90, y, 52, { color: soft });
+      T(v, 390, y, 68);
+      if (k === "Mindestalter") { // gezeichneter Smiley hinter dem Text
+        g.font = "400 68px Reenie, cursive"; const sx = 390 + g.measureText(v).width + 50, sy = y - 22, r0 = 26;
+        const circ = []; for (let a = 0; a <= 6.6; a += 0.35) circ.push([sx + Math.cos(a - 1.6) * r0 * (1 + Math.sin(a * 3) * 0.04), sy + Math.sin(a - 1.6) * r0]);
+        L(circ, 3);
+        L([[sx - 12, sy - 8], [sx - 6, sy - 10], [sx - 2, sy - 7]], 3); L([[sx + 9, sy - 13], [sx + 9, sy - 4]], 3);
+        L([[sx - 14, sy + 8], [sx - 4, sy + 16], [sx + 8, sy + 15], [sx + 15, sy + 6]], 3);
+      }
+      y += 84;
+    }
     // kleine Skizze: Berge, Hügel, Tannen
-    const by = 1440;
+    const by = 1470;
     L([[0, by - 40], [120, by - 170], [200, by - 90], [330, by - 250], [450, by - 110], [560, by - 200], [690, by - 70], [820, by - 220], [960, by - 100], [1080, by - 160]], 2.5, "#8d8b86");
     L([[0, by + 30], [300, by - 10], [620, by + 40], [1080, by - 20]], 3.5);
     const tree = (x, y0, s) => { L([[x, y0], [x, y0 - 18 * s]], 3); for (let i = 0; i < 3; i++) { const b0 = y0 - 14 * s - i * 26 * s, ww = (46 - i * 11) * s; L([[x - ww, b0], [x, b0 - 44 * s], [x + ww, b0]], 3); } };
@@ -96,7 +107,7 @@
   Game.onFlipRequest = flipToBack;
   $("toBack").addEventListener("click", e => { e.stopPropagation(); flipToBack(); });
   $("again").addEventListener("click", flipToFront);
-  $("toBoard").addEventListener("click", () => {
+  $("toBoard") && $("toBoard").addEventListener("click", () => {
     const sc = $("backScroll"), b = document.querySelector(".board");
     sc.scrollTo({ top: b.offsetTop - 12, behavior: "smooth" });
   });

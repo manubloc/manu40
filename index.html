@@ -10,8 +10,8 @@
   <meta property="og:url" content="https://manubloc.github.io/manu40/">
   <meta property="og:title" content="Geburtstagseinladung für dich">
   <meta property="og:description" content="Eine kleine Postkarte für dich – tippen, um sie zu öffnen.">
-  <meta property="og:image" content="https://manubloc.github.io/manu40/og.jpg?v=22">
-  <meta property="og:image:secure_url" content="https://manubloc.github.io/manu40/og.jpg?v=22">
+  <meta property="og:image" content="https://manubloc.github.io/manu40/og.jpg?v=24">
+  <meta property="og:image:secure_url" content="https://manubloc.github.io/manu40/og.jpg?v=24">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -20,11 +20,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23fff'/%3E%3Cpath d='M6 54 L24 26 L32 36 L42 18 L58 54' fill='none' stroke='%23111' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preload" href="fonts/reenie-beanie-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=24">
   <script>
     // Neue Version vorhanden? Dann einmal frisch laden (umgeht den Seiten-Cache)
     (function () {
-      var V = 22;
+      var V = 24;
       fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.v > V) { var u = new URL(location.href); if (u.searchParams.get("v") !== String(d.v)) { u.searchParams.set("v", d.v); location.replace(u.toString()); } }
       }).catch(function () {});
@@ -66,27 +66,30 @@
         <div class="back-scroll" id="backScroll">
           <div class="back-head">
             <div>
-              <p class="kicker">Hey du – das hier ist</p>
-              <h1>Einladung<br>zum <span class="forty">40er</span><br>von <span id="hostName">Manu</span></h1>
+              <h1>Einladung zum 40er<br>von <span id="hostName">Manu</span></h1>
             </div>
             <div class="stamp-wrap" aria-hidden="true">
               <svg class="stamp" viewBox="-2 -2 104 128">
                 <defs>
                   <mask id="perf"><rect x="0" y="0" width="100" height="124" fill="#fff"/><g fill="#000"><circle cx="5" cy="0" r="3.1"/><circle cx="5" cy="124" r="3.1"/><circle cx="15" cy="0" r="3.1"/><circle cx="15" cy="124" r="3.1"/><circle cx="25" cy="0" r="3.1"/><circle cx="25" cy="124" r="3.1"/><circle cx="35" cy="0" r="3.1"/><circle cx="35" cy="124" r="3.1"/><circle cx="45" cy="0" r="3.1"/><circle cx="45" cy="124" r="3.1"/><circle cx="55" cy="0" r="3.1"/><circle cx="55" cy="124" r="3.1"/><circle cx="65" cy="0" r="3.1"/><circle cx="65" cy="124" r="3.1"/><circle cx="75" cy="0" r="3.1"/><circle cx="75" cy="124" r="3.1"/><circle cx="85" cy="0" r="3.1"/><circle cx="85" cy="124" r="3.1"/><circle cx="95" cy="0" r="3.1"/><circle cx="95" cy="124" r="3.1"/><circle cx="0" cy="5.5" r="3.1"/><circle cx="100" cy="5.5" r="3.1"/><circle cx="0" cy="14.9" r="3.1"/><circle cx="100" cy="14.9" r="3.1"/><circle cx="0" cy="24.3" r="3.1"/><circle cx="100" cy="24.3" r="3.1"/><circle cx="0" cy="33.7" r="3.1"/><circle cx="100" cy="33.7" r="3.1"/><circle cx="0" cy="43.1" r="3.1"/><circle cx="100" cy="43.1" r="3.1"/><circle cx="0" cy="52.5" r="3.1"/><circle cx="100" cy="52.5" r="3.1"/><circle cx="0" cy="61.9" r="3.1"/><circle cx="100" cy="61.9" r="3.1"/><circle cx="0" cy="71.3" r="3.1"/><circle cx="100" cy="71.3" r="3.1"/><circle cx="0" cy="80.7" r="3.1"/><circle cx="100" cy="80.7" r="3.1"/><circle cx="0" cy="90.1" r="3.1"/><circle cx="100" cy="90.1" r="3.1"/><circle cx="0" cy="99.5" r="3.1"/><circle cx="100" cy="99.5" r="3.1"/><circle cx="0" cy="108.9" r="3.1"/><circle cx="100" cy="108.9" r="3.1"/><circle cx="0" cy="118.3" r="3.1"/><circle cx="100" cy="118.3" r="3.1"/></g></mask>
-                  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f86c4"/><stop offset=".75" stop-color="#bfe0f2"/></linearGradient>
+                  <filter id="paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2"/></filter>
+                  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .2  0 0 0 0 .12  0 0 0 .55 0"/></filter>
                 </defs>
                 <g mask="url(#perf)">
-                  <rect x="0" y="0" width="100" height="124" fill="#fbf8ef"/>
-                  <rect x="8" y="8" width="84" height="108" fill="url(#sky)"/>
-                  <circle cx="72" cy="30" r="10" fill="#f6b13b"/>
-                  <path d="M8 86 L28 56 L38 66 L54 42 L72 70 L80 62 L92 76 L92 116 L8 116 Z" fill="#2f5d8a"/>
-                  <path d="M28 56 L22 65 L27 63 L31 67 L34 62 Z M54 42 L46 54 L52 51 L56 56 L61 52 Z" fill="#fff"/>
-                  <path d="M8 98 Q40 84 92 92 L92 116 L8 116 Z" fill="#fff"/>
-                  <path d="M8 98 Q40 84 92 92" fill="none" stroke="#9cc3dd" stroke-width="1.2"/>
-                  <g transform="translate(58 84) rotate(-12)"><circle cx="0" cy="-9" r="2.2" fill="#c8312b"/><path d="M0 -7 L-2 -1 L2 3 M-2 -1 L-6 2 M0 -5 L4 -3 M-8 5 L8 1" fill="none" stroke="#1e2a38" stroke-width="1.4" stroke-linecap="round"/></g>
-                  <text x="30" y="47" text-anchor="middle" class="st-num">40</text>
-                  <text x="50" y="111" text-anchor="middle" class="st-txt">MANU · KONSTANZ</text>
-                  <rect x="8" y="8" width="84" height="108" fill="none" stroke="#fbf8ef" stroke-width="1.5"/>
+                  <rect x="0" y="0" width="100" height="124" fill="#fbf7ec"/>
+                  <g filter="url(#paint)">
+                    <rect x="8" y="8" width="84" height="108" fill="#b9dbea"/>
+                    <path d="M8 8 H92 V40 Q60 34 30 42 T8 44 Z" fill="#a3cfe4"/>
+                    <circle cx="71" cy="27" r="8.5" fill="#f0b23e"/>
+                    <path d="M8 74 L22 56 L30 62 L44 46 L56 60 L66 50 L80 64 L92 56 L92 92 L8 92 Z" fill="#a9b6d4"/>
+                    <path d="M8 86 L24 64 L34 72 L50 52 L64 70 L74 62 L92 80 L92 104 L8 104 Z" fill="#41689a"/>
+                    <path d="M50 52 L43 62 L48 60 L52 64 L56 59 Z M24 64 L19 71 L23 70 L26 73 L29 69 Z M74 62 L70 67 L73 67 L76 69 L78 66 Z" fill="#f7f4ec"/>
+                    <path d="M8 96 Q36 86 62 92 T92 90 L92 116 L8 116 Z" fill="#f4f1e6"/>
+                    <path d="M14 100 l4 -10 l4 10 z M19 101 l5 -13 l5 13 z M74 97 l4 -11 l4 11 z M80 99 l3.5 -8 l3.5 8 z" fill="#2f4d3e"/>
+                  </g>
+                  <rect x="0" y="0" width="100" height="124" filter="url(#grain)" opacity=".35"/>
+                  <text x="27" y="38" text-anchor="middle" class="st-num">40</text>
+                  <rect x="8" y="8" width="84" height="108" fill="none" stroke="#fbf7ec" stroke-width="1.2"/>
                 </g>
               </svg>
               <svg class="postmark" viewBox="0 0 150 80">
@@ -113,8 +116,7 @@
             <dt>Mindest&shy;alter</dt><dd id="fAge"></dd>
           </dl>
 
-          <p class="myscore" id="myScore"></p>
-          <button class="linkish" id="toBoard" type="button">zur Highscore</button>
+          <p class="myscore" id="myScore" hidden></p>
 
           <div class="rule"></div>
 
@@ -175,9 +177,9 @@
     </div>
   </main>
 
-  <script src="config.js?v=22"></script>
-  <script src="store.js?v=22"></script>
-  <script src="game.js?v=22"></script>
-  <script src="invite.js?v=22"></script>
+  <script src="config.js?v=24"></script>
+  <script src="store.js?v=24"></script>
+  <script src="game.js?v=24"></script>
+  <script src="invite.js?v=24"></script>
 </body>
 </html>
