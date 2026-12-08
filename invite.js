@@ -68,7 +68,9 @@
         : `Damit wärst du auf <b>Platz ${rank}</b> von ${n}.` + (rank > 1 ? `<br>Noch ${fmt(others[rank - 2].points - mine + 0.1)} Punkte bis Platz ${rank - 1}.` : "");
       if (!isBest) html += `<br><small>Dein Bestwert bleibt ${fmt(best.points)} Punkte.</small>`;
     } else {
-      html = `Gestürzt – das zählt nicht.<br>${best ? `Dein Bestwert: <b>${fmt(best.points)} Punkte</b>` : "Noch ein Versuch?"}`;
+      html = best
+        ? `<b>Voll auf die Schnauzn!</b><br>Zählt leider nicht.<br>Dein Bestwert bleibt ${fmt(best.points)} Punkte.`
+        : `<b>Voll auf die Schnauzn!</b><br>Mindestanforderung für Manus 40er: eine saubere Landung.<br>Wer das nicht schafft, kriegt auch kein Après-Ski! 😉`;
     }
     $("rpRank").innerHTML = html;
     // Top 5 + eigener (geplanter) Platz
@@ -82,6 +84,9 @@
     if (gi >= 5) top += `<li class="gap">⋮</li>` + li(list[gi], gi);
     $("rpTop").innerHTML = top;
     $("rpNext").querySelector("span").textContent = Store.profile() ? "Zur Karte & Highscore →" : "Weiter zur Einladung →";
+    const locked = !Store.best();
+    $("rpNext").hidden = locked; $("rpLock").hidden = !locked;
+    $("rpAgain").querySelector("span").textContent = locked ? "Nochmal – diesmal mit Landung!" : "Nochmal springen";
     panel.hidden = false;
   }
   $("rpAgain").addEventListener("click", e => { e.stopPropagation(); hidePanel(); Game.toReady(); });
@@ -106,7 +111,7 @@
     if (lastResult) {
       h = lastResult.landed
         ? `Dein Sprung: <b>${fmt(lastResult.distance)} m</b> · ${fmt(lastResult.points)} Punkte${lastResult.telemark ? " (Telemark!)" : ""}`
-        : `Dein Sprung: <b>gestürzt</b> – ohne Landung keine Punkte.`;
+        : `Dein Sprung: <b>voll auf die Schnauzn</b> – ohne Landung keine Punkte.`;
       if (best && (!lastResult.landed || best.points > lastResult.points)) h += `<br>Dein Bestwert: ${fmt(best.points)} Punkte`;
     } else if (best) h = `Dein Bestwert: <b>${fmt(best.points)} Punkte</b>`;
     $("myScore").innerHTML = h;
@@ -215,6 +220,9 @@
     renderScore();
     loadBoard();
   }
+
+  // Wer schon mal gelandet ist, darf die Karte jederzeit umdrehen
+  if (Store.best()) $("toBack").hidden = false;
 
   // Startzustand Rückseite
   const prof0 = Store.profile();

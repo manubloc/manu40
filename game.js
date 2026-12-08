@@ -132,7 +132,9 @@
   }
   // Bildschirmlinie mit festen Schlüsseln (für bewegte Figuren)
   function sline(pts, key, o = {}) { stroke(pts.map((p, i) => [p[0], p[1], key * 131 + i]), o); }
-  function scircle(cx, cy, r, key, o = {}) {
+  const slineRaw = sline;
+  const scircle = (...a) => scircleRaw(...a);
+  function scircleRaw(cx, cy, r, key, o = {}) {
     const pts = []; const n = 12;
     for (let i = 0; i <= n + 1; i++) { const a = i / n * Math.PI * 2 + 0.3; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
     stroke(pts.map((p, i) => [p[0], p[1], key * 131 + (i % n)]), { amp: 0.5, ...o });
@@ -282,7 +284,8 @@
       text(String(d), s[0], s[1], 14, { weight: 600, color: "#5f5d59", rot: 0 });
     }
 
-    for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
+    const lying = state === "crashed" || (state === "result" && result && !result.landed);
+    for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6 && !(lying && Math.abs(t.x - sk.x) < 9)) drawTree(t);
 
     // Tor "40" auf der Anfahrt – man fährt hindurch
     if (x0 < GATE_X + 12 && x1 > GATE_X - 12) {
@@ -313,7 +316,8 @@
       const y = frontY(x) - 2.5 - h * 3, r = 2 + h * 2;
       wline([[x - r, y], [x - r * 0.5, y + r * 0.35], [x, y + r * 0.45], [x + r * 0.5, y + r * 0.35], [x + r, y]], { w: 1.1, color: "#5f5d59", step: 1.2, seed: 5 });
     }
-    for (const t of trees) if (t.layer === -1 && t.x > x0 - 10 && t.x < x1 + 10) drawTree(t);
+    const lying2 = state === "crashed" || (state === "result" && result && !result.landed);
+    for (const t of trees) if (t.layer === -1 && t.x > x0 - 10 && t.x < x1 + 10 && !(lying2 && Math.abs(t.x - sk.x) < 10)) drawTree(t);
   }
 
   function drawFlakes(dt) {
@@ -364,14 +368,26 @@
     return { A: [0.32, 0.06], K: [0.42, 0.44], Hp: [0.02, 0.74], Sh: [0.1, 1.34], Hd: [0.16, 1.54], El: [0.42, 1.38], Hn: [0.7, 1.46], Pt: [-0.45, 1.42],
       A2: [-0.38, 0.12], K2: [-0.32, 0.36], skiA: 0, skiSplit: 0.35 };
   }
+  // Bauchklatscher: flach, Kopf voraus, Arme gespreizt, Beine in der Luft
+  function poseFlat(w) {
+    const s = Math.sin(w) * 0.06;
+    return { A: [-1.25, 0.62 + s], K: [-0.85, 0.16], Hp: [-0.35, 0.2], Sh: [0.4, 0.2], Hd: [0.66, 0.2], El: [0.85, 0.42], Hn: [1.15, 0.62 - s],
+      Pt: [1.15, 0.62], A2: [-1.4, 0.45 - s], K2: [-0.9, 0.14], E2: [0.45, 0.62], H2: [0.62, 1.0 + s], skiA: 0, skiSplit: 0, capFwd: 1 };
+  }
   function mix(a, b, t) {
     const o = {};
-    for (const k in a) o[k] = Array.isArray(a[k]) ? [lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t)] : lerp(a[k], b[k], t);
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const x = a[k] ?? b[k], y = b[k] ?? a[k];
+      o[k] = Array.isArray(x) ? [lerp(x[0], y[0], t), lerp(x[1], y[1], t)] : lerp(x, y, t);
+    }
     return o;
   }
 
   function drawSkierAt(x, y, ang, P, opt = {}) {
-    const sc = S * 3.6;
+    // Papier-Rand, damit die Figur sich von Bäumen/Strichen abhebt
+    const sline = (pts, key, o = {}) => { slineRaw(pts, key, { ...o, color: PAPER, w: (o.w ?? 1.6) + 3.2, alpha: 1 }); slineRaw(pts, key, o); };
+    const scircle = (cx, cy, r, key, o = {}) => { scircleRaw(cx, cy, r, key, { ...o, color: PAPER, w: (o.w ?? 1.6) + 3.2 }); scircleRaw(cx, cy, r, key, o); };
+    const sc = S * 3.6 * (opt.big || 1);
     const [ox, oy] = w2s(x, y);
     const c = Math.cos(ang), s = Math.sin(ang);
     const T = p => [ox + (p[0] * c - p[1] * s) * sc, oy - (p[0] * s + p[1] * c) * sc];
@@ -393,14 +409,16 @@
     sline([P.Hp, P.Sh].map(T), 5, { ...o, w: 2.1 });
     // Arme + Stock
     sline([P.Sh, P.El, P.Hn].map(T), 6, o);
+    if (P.E2) sline([P.Sh, P.E2, P.H2].map(T), 11, o);
     if (opt.poles !== false) sline([P.Hn, P.Pt].map(T), 7, { w: 1.1, amp: 0.3 });
     // Kopf + Bommelmütze
     const hd = T(P.Hd), r = 0.17 * sc;
     scircle(hd[0], hd[1], r, 8, { w: 1.6 });
     const up = [-(s) , -(c)]; // Bildschirmrichtung "oben" relativ zum Körper ~ rotiert
-    const capA = T([P.Hd[0] - 0.16, P.Hd[1] + 0.05]), capB = T([P.Hd[0] + 0.15, P.Hd[1] + 0.07]);
-    sline([capA, T([P.Hd[0] - 0.05, P.Hd[1] + 0.2]), T([P.Hd[0] + 0.06, P.Hd[1] + 0.21]), capB], 9, { w: 1.6, amp: 0.3 });
-    const bob = T([P.Hd[0] - 0.08, P.Hd[1] + 0.32]);
+    const cf = P.capFwd || 0; // 0 = Mütze oben, 1 = Mütze nach vorne (liegend)
+    const C = (dx, dy) => T([P.Hd[0] + lerp(dx, dy, cf), P.Hd[1] + lerp(dy, -dx, cf)]);
+    sline([C(-0.16, 0.05), C(-0.05, 0.2), C(0.06, 0.21), C(0.15, 0.07)], 9, { w: 1.6, amp: 0.3 });
+    const bob = C(-0.08, 0.32);
     ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(bob[0], bob[1], 0.06 * sc, 0, 6.283); ctx.fill();
     // Schal weht
     if (opt.scarf) {
@@ -418,6 +436,7 @@
   let releaseX = null, popQuality = "", popShowUntil = 0;
   let result = null, resultAt = 0, firstPlay = true, attempts = 0;
   let skiParts = null; // beim Sturz fliegende Ski
+  let crashAt = 0;
   let hintPulse = 0;
 
   function resetRun() {
@@ -461,6 +480,7 @@
       vibrate(30);
     } else {
       result = { landed: false, distance: dist, telemark: false, points: 0 };
+      crashAt = now;
       sk.v = Math.hypot(sk.vx, sk.vy) * 0.7;
       sk.y = landY(sk.x);
       state = "crashed";
@@ -496,7 +516,7 @@
       sk.v += (-G * Math.sin(a) - brake * Math.cos(a) - 0.002 * sk.v * sk.v) * dt;
       if (sk.v < 0.05) sk.v = 0;
       sk.x += sk.v * Math.cos(a) * dt; sk.y = landY(sk.x); sk.ang = a;
-      if (state === "crashed") sk.spin += sk.v * dt * 0.9;
+      if (state === "crashed" && Math.random() < dt * 25 && sk.v > 3) puff(sk.x + 1.5, sk.y, 2, 4, sk.v * 0.3, 2);
       if (skiParts) for (const p of skiParts) {
         if (p.rest) continue;
         p.vy -= G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
@@ -508,7 +528,7 @@
 
   function finish() {
     state = "result"; resultAt = now; firstPlay = false;
-    document.getElementById("toBack").hidden = false;
+    if (result && result.landed) document.getElementById("toBack").hidden = false;
     if (Game.onResult) Game.onResult(result);
   }
 
@@ -520,10 +540,11 @@
     let tx, ty;
     if (state === "teaser" || state === "ready") { const h = homeCam(); tx = h.x; ty = h.y; }
     else {
-      const lead = state === "air" ? 16 : state === "inrun" ? 8 : 4;
+      const lead = state === "air" ? 16 : state === "inrun" ? 8 : 0;
       tx = Math.max(homeCam().x, sk.x + lead);
       const viewH = H / S;
       ty = clamp(cam.y, sk.y - viewH * 0.12, sk.y + viewH * 0.2);
+      if (state === "crashed" || state === "landed" || state === "result") ty = sk.y - viewH * 0.1; // über der Ergebnis-Karte
       if (state === "inrun") ty = Math.min(ty, homeCam().y);
     }
     const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
@@ -531,6 +552,7 @@
 
     drawMountains();
     drawGround();
+    drawForeground();
 
     // Skifahrer
     const flying = state === "air";
@@ -541,10 +563,10 @@
     if (state === "landed" && sk.v < 4) sk.landMix += (0 - sk.landMix) * Math.min(1, dt * 3);
 
     if (state === "crashed" || (state === "result" && result && !result.landed)) {
-      const P = poseSki(0.6);
-      const lift = Math.abs(Math.sin(sk.spin * 2)) * 0.5;
-      drawSkierAt(sk.x, sk.y + 0.5 + lift, sk.ang + sk.spin * 2.2 + (state === "result" ? 0 : 0), P, { noSkis: true, poles: false });
-      if (state === "result") { /* liegt im Schnee */ }
+      const ct = now - crashAt, k = clamp(ct / 0.22, 0, 1);
+      const P = mix(poseFly(), poseFlat(now * 9), k);
+      const bounce = Math.abs(Math.sin(ct * 9)) * Math.exp(-ct * 4) * 1.2;
+      drawSkierAt(sk.x, sk.y + bounce, slopeAt(landY, sk.x), P, { noSkis: true, poles: false, big: 1.35 });
       if (skiParts) for (const p of skiParts) {
         const s0 = w2s(p.x - Math.cos(p.a) * 1.0, p.y + 0.1 - Math.sin(p.a) * 1.0), s1 = w2s(p.x + Math.cos(p.a) * 1.0, p.y + 0.1 + Math.sin(p.a) * 1.0);
         sline([s0, s1], 20, { w: 1.7, amp: 0.4 });
@@ -564,7 +586,6 @@
     }
 
     drawParts(dt);
-    drawForeground();
     drawFlakes(dt);
     drawHud();
   }
@@ -608,9 +629,8 @@
         text(result.distance.toFixed(1).replace(".", ",") + " m", cx, 12 * u, sz(48), { halo: true });
         text(result.telemark ? "Telemark! +10 · " + fmt(result.points) + " Punkte" : "Gelandet! " + fmt(result.points) + " Punkte", cx, 21 * u, sz(25), { weight: 600, halo: true });
       } else {
-        text("Hoppla – gestürzt!", cx, 12 * u, sz(40), { halo: true });
-        text("Ohne Landung keine Punkte.", cx, 20.5 * u, sz(24), { weight: 600, halo: true });
-        text("(bei der Landung gedrückt halten)", cx, 27 * u, sz(19), { weight: 600, halo: true, color: "#5f5d59" });
+        text("Voll auf die Schnauzn!", cx, 12 * u, sz(40), { halo: true, rot: -0.05 });
+        text("(bei der Landung gedrückt halten)", cx, 20.5 * u, sz(20), { weight: 600, halo: true, color: "#5f5d59" });
       }
       if (state === "result" && now - resultAt > 0.7 && Game.flipLabel) {
         text(Game.flipLabel || "tippe, um die Karte umzudrehen ↻", cx, 33.5 * u, sz(23), { weight: 600, alpha: pulse, halo: true });
