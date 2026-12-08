@@ -8,7 +8,6 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
-  const GATE_X = 40;            // Tor "40"
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
@@ -374,29 +373,6 @@
 
     for (const t of trees) if (t.layer === 0 && t.x > x0 - 6 && t.x < x1 + 6) drawTree(t);
 
-    // Tor "40" auf der Anfahrt – man fährt hindurch
-    if (x0 < GATE_X + 14 && x1 > GATE_X - 14) {
-      const l = GATE_X - 7, r = GATE_X + 7, hgt = 16, bh = 5.2;
-      const yl = inrunY(l), yr = inrunY(r);
-      const tl = yl + hgt, tr = yr + hgt;            // Oberkante der Fahne
-      wline([[l, yl], [l, tl + 1]], { w: 1.9 });
-      wline([[r, yr], [r, tr + 1]], { w: 1.9 });
-      // Fahne als Fläche (verdeckt Bäume dahinter) + Rand
-      const q = [w2s(l, tl), w2s(r, tr), w2s(r, tr - bh), w2s(l, tl - bh)];
-      ctx.fillStyle = PAPER_P; ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
-      wline([[l, tl], [r, tr], [r, tr - bh], [l, tl - bh], [l, tl]], { w: 1.5, step: 1.5 });
-      wline([[l, tl - 0.6], [r, tr - 0.6]], { w: 0.9, color: "#5f5d59", step: 1.5 });
-      wline([[l, tl - bh + 0.6], [r, tr - bh + 0.6]], { w: 0.9, color: "#5f5d59", step: 1.5 });
-      // "40" liegt auf der Fahne: Schrift entlang der Fahnenkante geschert
-      const [ax, ay] = w2s(l, tl - bh / 2), [bx2, by2] = w2s(r, tr - bh / 2);
-      const len = Math.hypot(bx2 - ax, by2 - ay), ux = (bx2 - ax) / len, uy = (by2 - ay) / len;
-      ctx.save();
-      ctx.transform(ux, uy, 0, 1, (ax + bx2) / 2, (ay + by2) / 2);
-      ctx.font = `400 ${bh * S * 2.1}px Reenie, cursive`;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillStyle = INK; ctx.fillText("40", 0, bh * S * 0.1);
-      ctx.restore();
-    }
   }
 
   function drawForeground() {
