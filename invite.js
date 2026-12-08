@@ -116,8 +116,8 @@
     if (r.landed) {
       const rank = others.filter(x => x.points > mine).length + 1, n = others.length + 1;
       const isBest = !best || mine >= best.points;
-      html = rank === 1 ? `<b>Platz 1!</b> Du führst die Highscore an! <span class="crown"></span>`
-        : `Damit wärst du auf <b>Platz ${rank}</b> von ${n}.` + (rank > 1 ? `<br>Noch ${fmt(others[rank - 2].points - mine + 0.1)} Punkte bis Platz ${rank - 1}.` : "");
+      html = rank === 1 ? `<b>Platz 1!</b> <span class="crown"></span><br>Du führst die Highscore an!`
+        : `<b>Platz ${rank}</b> von ${n}` + (rank > 1 ? `<br>Noch ${fmt(others[rank - 2].points - mine + 0.1)} Punkte bis Platz ${rank - 1}.` : "");
       if (!isBest) html += `<br><small>Dein Bestwert bleibt ${fmt(best.points)} Punkte.</small>`;
     } else {
       html = best
@@ -130,7 +130,7 @@
     const ghostPts = Math.max(mine || 0, best ? best.points : 0);
     if (ghostPts > 0) list.push({ name: Store.name() || "Du", points: ghostPts, ghost: true });
     list.sort((a, b) => b.points - a.points);
-    const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}" ${x.ghost ? 'role="button" tabindex="0" data-me="1"' : ""}><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}${x.ghost ? ' <small class="edit">' + (Store.name() ? "ändern" : "Name eintragen") + "</small>" : ""}</span><span class="pt">${fmt(x.points)}</span></li>`;
+    const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}" ${x.ghost ? 'role="button" tabindex="0" data-me="1"' : ""}><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}</span><span class="pt">${fmt(x.points)}</span></li>`;
     const gi = list.findIndex(x => x.ghost);
     let top = list.slice(0, 5).map(li).join("");
     if (gi >= 5) top += `<li class="gap">. . .</li>` + li(list[gi], gi);

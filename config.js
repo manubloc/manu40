@@ -7,7 +7,7 @@ window.INVITE_CONFIG = {
   host: "Manu",
   age: 40,
   dateLabel: "Samstag, 23.01.2027",
-  timeLabel: "ab 19 Uhr",
+  timeLabel: "ab 20 Uhr",
   street: "Macairestraße 3",
   floor: "3. OG",
   city: "78467 Konstanz",
@@ -15,6 +15,6 @@ window.INVITE_CONFIG = {
   ageLimit: "18 Jahre ;)",
 
   // Kalendereintrag (lokale Zeit)
-  icsStart: "20270123T190000",
+  icsStart: "20270123T200000",
   icsEnd: "20270124T030000",
 };
