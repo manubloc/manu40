@@ -2,7 +2,7 @@
 
 Digitale, handgezeichnete Postkarte fürs Handy. Vorne: kleines Ski-Sprung-Spiel, hinten: Einladung, Zusage und Highscore.
 
-**Spielen:** Tippen startet · gedrückt halten = Hocke/Schuss · loslassen = Absprung & Fliegen · bei der Landung wieder drücken (sonst Sturz, keine Punkte). Punkte = Weite in Metern. Hocke = Tempo, Absprung ganz knapp vor der Kante = maximaler Auftrieb (je später und sauberer, desto weiter – bis ca. 500 m; der perfekte Sprung brettert in die Hütte).
+**Spielen:** Tippen startet · gedrückt halten = Hocke/Schuss · loslassen = Absprung & Fliegen · bei der Landung wieder drücken (sonst Sturz, keine Punkte). Punkte = Weite in Metern. Hocke = Tempo, Absprung ganz knapp vor der Kante = maximaler Auftrieb (je später und sauberer, desto weiter. Sehr gut: in die Hütte gekracht; perfekt: auf dem Dach gelandet; das Beste: über die Hütte geflogen).
 
 ## Aufbau
 - `index.html`, `style.css` – Postkarte (Vorder- und Rückseite)

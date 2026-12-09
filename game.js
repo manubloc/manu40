@@ -8,7 +8,11 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
-  const HUT_X = 611;            // Après-Ski-Hütte am Ende des Auslaufs
+  const HUT_X = 560;
+  // Hütten-Maße in Metern (für Zeichnung und Kollision)
+  const HS = 1.1, HW2 = 6.5, HWH = 6.2, HROOF = 2.4;
+  const WALL_HALF = HW2 * HS, EAVE_HALF = (HW2 + 1.5) * HS, EAVE_H = (HWH - 0.3) * HS, PEAK_H = (HWH + HROOF) * HS;
+  function roofTop(x) { const r = Math.abs(x - HUT_X); return r > EAVE_HALF ? null : EAVE_H + (PEAK_H - EAVE_H) * (1 - r / EAVE_HALF); }            // Après-Ski-Hütte am Ende des Auslaufs
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
@@ -379,20 +383,20 @@
 
   // ---------- Après-Ski-Hütte mit Party
   function drawHut() {
-    const gy = landY(HUT_X), t = performance.now() / 1000, HS = 1.55;
+    const gy = landY(HUT_X), t = performance.now() / 1000;
     const X = v => HUT_X + v * HS, Y = v => gy + v * HS;
     const L = (pts, o) => wline(pts.map(([x, y]) => [X(x), Y(y)]), { step: 1.2, ...o });
     // Hütte (Wände, Balken, Dach mit Schnee, Tür, Fenster, Kamin)
-    const W2 = 6.5, WH = 6.2;
+    const W2 = HW2, WH = HWH, R = HROOF;
     ctx.fillStyle = PAPER_P; ctx.beginPath();
-    [[-W2 - 1.5, WH], [0, WH + 5.2], [W2 + 1.5, WH], [W2, WH], [W2, 0], [-W2, 0], [-W2, WH]].forEach(([x, y], i) => { const s = w2s(X(x), Y(y)); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+    [[-W2 - 1.5, WH], [0, WH + R], [W2 + 1.5, WH], [W2, WH], [W2, 0], [-W2, 0], [-W2, WH]].forEach(([x, y], i) => { const s = w2s(X(x), Y(y)); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
     ctx.closePath(); ctx.fill();
     L([[-W2, 0], [-W2, WH]], { w: 1.7 }); L([[W2, 0], [W2, WH]], { w: 1.7 });
     for (let i = 1; i < 5; i++) L([[-W2, i * 1.25], [W2, i * 1.25 + 0.05]], { w: 0.9, color: "#5f5d59" });
-    L([[-W2 - 1.8, WH - 0.3], [0, WH + 5.2], [W2 + 1.8, WH - 0.3]], { w: 2 });
-    L([[-W2 - 1.6, WH + 0.2], [-3, WH + 3.2], [0, WH + 5.6], [3, WH + 3.3], [W2 + 1.6, WH + 0.2]], { w: 1.2, color: "#5f5d59" });
-    L([[3.2, WH + 3.4], [3.2, WH + 6.2], [4.6, WH + 6.2], [4.6, WH + 2.6]], { w: 1.5 });
-    for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; const s = w2s(X(3.9 + Math.sin(k * 6 + i) * 0.8 + k * 2), Y(WH + 7 + k * 6)); ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#8d8b86"; ctx.lineWidth = 1.1 * DPR; ctx.beginPath(); ctx.arc(s[0], s[1], (0.5 + k * 1.2) * S, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+    L([[-W2 - 1.5, WH - 0.3], [0, WH + R], [W2 + 1.5, WH - 0.3]], { w: 2 });
+    L([[-W2 - 1.3, WH + 0.25], [-3, WH + R * 0.68], [0, WH + R + 0.35], [3, WH + R * 0.7], [W2 + 1.3, WH + 0.25]], { w: 1.2, color: "#5f5d59" });
+    L([[3.2, WH + R * 0.62], [3.2, WH + R + 2.2], [4.6, WH + R + 2.2], [4.6, WH + R * 0.45]], { w: 1.5 });
+    for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; const s = w2s(X(3.9 + Math.sin(k * 6 + i) * 0.8 + k * 2), Y(WH + R + 3 + k * 6)); ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#8d8b86"; ctx.lineWidth = 1.1 * DPR; ctx.beginPath(); ctx.arc(s[0], s[1], (0.5 + k * 1.2) * S, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
     L([[-1.4, 0], [-1.4, 3.6], [1.4, 3.6], [1.4, 0]], { w: 1.5 });
     L([[-5, 2.4], [-5, 4.6], [-2.6, 4.6], [-2.6, 2.4], [-5, 2.4]], { w: 1.2 }); L([[-3.8, 2.4], [-3.8, 4.6]], { w: 0.9 }); L([[-5, 3.5], [-2.6, 3.5]], { w: 0.9 });
     L([[3, 2.4], [3, 4.6], [5.2, 4.6], [5.2, 2.4], [3, 2.4]], { w: 1.2 }); L([[4.1, 2.4], [4.1, 4.6]], { w: 0.9 });
@@ -629,6 +633,19 @@
     vibrate([60, 30, 120]);
   }
 
+  // Landung auf dem Dach: mit Drücken schlittert man drüber, ohne Bruchlandung
+  function roofContact() {
+    const dist = Math.round((sk.x - EDGE) * 10) / 10;
+    sk.roofOk = pressed;
+    result = pressed ? { landed: true, roof: true, distance: dist, telemark: false, points: dist }
+                     : { landed: false, roof: true, distance: dist, telemark: false, points: 0 };
+    crashAt = now; state = "roof";
+    sk.v = Math.max(5, Math.hypot(sk.vx, sk.vy) * 0.55);
+    sk.y = landY(HUT_X) + roofTop(sk.x);
+    puff(sk.x, sk.y, 24, 6, sk.v * 0.3, 3);
+    vibrate(pressed ? 40 : [40, 40, 80]);
+  }
+
   function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
 
   const DT = 1 / 240;
@@ -642,6 +659,7 @@
       sk.x += sk.v * Math.cos(a) * dt;
       sk.y = inrunY(sk.x);
       sk.ang = a;
+      if (Game._releaseAt && sk.x >= Game._releaseAt) { pressed = false; releaseX = sk.x; Game._releaseAt = null; } // nur für Tests
       if (sk.x >= EDGE) launch();
     } else if (state === "air") {
       const sp = Math.hypot(sk.vx, sk.vy);
@@ -649,8 +667,23 @@
       sk.vx += (-kD * sp * sk.vx - kL * sp * sk.vy) * dt;
       sk.vy += (-G - kD * sp * sk.vy + kL * sp * sk.vx) * dt;
       sk.x += sk.vx * dt; sk.y += sk.vy * dt;
-      if (sk.x >= HUT_X - 10.3 && sk.y <= landY(HUT_X) + 17) hutHit();
+      const hgy = landY(HUT_X), xr = sk.x - HUT_X, top = roofTop(sk.x);
+      if (xr >= -WALL_HALF && xr <= WALL_HALF && sk.y <= hgy + EAVE_H - 0.6) hutHit();
+      else if (top !== null && sk.y <= hgy + top && sk.y >= hgy + EAVE_H - 0.6) roofContact();
       else if (sk.x > EDGE + 0.8 && sk.y <= landY(sk.x)) touchdown();
+    } else if (state === "roof") {
+      sk.v = Math.max(4, sk.v - 0.15 * G * dt);
+      sk.x += sk.v * dt;
+      const top = roofTop(sk.x);
+      if (top === null) { state = "drop"; sk.vx = sk.v; sk.vy = 0; }
+      else { const ny = landY(HUT_X) + top; sk.ang = Math.atan2(ny - sk.y, sk.v * dt); sk.y = ny; if (Math.random() < dt * 30) puff(sk.x, sk.y, 1, 2, -1, 1); }
+    } else if (state === "drop") {
+      sk.vy -= G * dt; sk.x += sk.vx * dt; sk.y += sk.vy * dt; sk.ang = Math.atan2(sk.vy, sk.vx) * 0.5;
+      if (sk.y <= landY(sk.x)) {
+        sk.y = landY(sk.x); sk.v = sk.vx * 0.6;
+        if (sk.roofOk) { state = "landed"; puff(sk.x, sk.y, 20, 6, 2, 3); }
+        else { state = "crashed"; crashAt = now; skiParts = [0, 1].map(i => ({ x: sk.x, y: sk.y + 0.3, vx: sk.vx * (0.5 + i * 0.2), vy: 4 + i * 2, a: 0, va: 6 + i * 4, rest: false })); puff(sk.x, sk.y, 30, 8, 2, 4); }
+      }
     } else if (state === "hut") {
       // klebt kurz an der Wand und rutscht dann runter
       const floor = landY(sk.x);
@@ -663,10 +696,10 @@
       if (sk.y <= floor + 0.01 && now - crashAt > 1.6 && (!skiParts || skiParts.every(p => p.rest))) finish();
     } else if (state === "landed" || state === "crashed") {
       const a = slopeAt(landY, sk.x);
-      const brake = state === "crashed" ? 0.35 * G : (sk.x > 560 ? (sk.x > HUT_X - 30 ? 3.5 * G : 0.7 * G) : 0.03 * G);
+      const brake = state === "crashed" ? 0.35 * G : sk.x > HUT_X ? 1.6 * G : (sk.x > HUT_X - 60 ? (sk.x > HUT_X - 30 ? 3.5 * G : 0.7 * G) : 0.03 * G);
       sk.v += (-G * Math.sin(a) - brake * Math.cos(a) - 0.002 * sk.v * sk.v) * dt;
       if (sk.v < 0.05) sk.v = 0;
-      if (sk.x > HUT_X - 17) { sk.x = HUT_X - 17; sk.v = 0; } // bleibt vor der Hütte stehen
+      if (sk.x < HUT_X && sk.x > HUT_X - 17) { sk.x = HUT_X - 17; sk.v = 0; } // bleibt vor der Hütte stehen
       sk.x += sk.v * Math.cos(a) * dt; sk.y = landY(sk.x); sk.ang = a;
       if (state === "crashed" && Math.random() < dt * 25 && sk.v > 3) puff(sk.x + 1.5, sk.y, 2, 4, sk.v * 0.3, 2);
       if (skiParts) for (const p of skiParts) {
@@ -696,8 +729,8 @@
       tx = Math.max(homeCam().x, sk.x + lead);
       const viewH = H / S;
       ty = clamp(cam.y, sk.y - viewH * 0.12, sk.y + viewH * 0.2);
-      if (state === "crashed" || state === "landed" || state === "result" || state === "hut") ty = sk.y - viewH * 0.1; // über der Ergebnis-Karte
-      if ((state === "landed" || state === "result" || state === "hut") && result && result.landed && sk.x > 525) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
+      if (["crashed", "landed", "result", "hut", "roof", "drop"].includes(state)) ty = sk.y - viewH * 0.1; // über der Ergebnis-Karte
+      if (["landed", "result", "hut", "roof", "drop", "crashed"].includes(state) && result && sk.x > HUT_X - 60) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
       if (state === "inrun") ty = Math.min(ty, homeCam().y);
     }
     const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
@@ -738,11 +771,11 @@
         const s0 = w2s(p.x - Math.cos(p.a) * 1.0, p.y + 0.1 - Math.sin(p.a) * 1.0), s1 = w2s(p.x + Math.cos(p.a) * 1.0, p.y + 0.1 + Math.sin(p.a) * 1.0);
         sline([s0, s1], 20, { w: 1.7, amp: 0.4 });
       }
-    } else if (state === "crashed" || (state === "result" && result && !result.landed)) {
+    } else if (state === "crashed" || ((state === "roof" || state === "drop") && !sk.roofOk) || (state === "result" && result && !result.landed)) {
       const ct = now - crashAt, k = clamp(ct / 0.22, 0, 1);
       const P = mix(poseFly(), poseFlat(now * 9), k);
       const bounce = Math.abs(Math.sin(ct * 9)) * Math.exp(-ct * 4) * 1.2;
-      drawSkierAt(sk.x, sk.y + bounce, slopeAt(landY, sk.x), P, { noSkis: true, poles: false, big: 1.35 });
+      drawSkierAt(sk.x, sk.y + bounce, (state === "roof" || state === "drop") ? sk.ang : slopeAt(landY, sk.x), P, { noSkis: true, poles: false, big: 1.35 });
       if (skiParts) for (const p of skiParts) {
         const s0 = w2s(p.x - Math.cos(p.a) * 1.0, p.y + 0.1 - Math.sin(p.a) * 1.0), s1 = w2s(p.x + Math.cos(p.a) * 1.0, p.y + 0.1 + Math.sin(p.a) * 1.0);
         sline([s0, s1], 20, { w: 1.7, amp: 0.4 });
@@ -758,7 +791,7 @@
       }
       drawSkierAt(sk.x, sk.y, ang, P, { scarf: state !== "teaser" && state !== "ready", poles: true });
       if (state === "inrun" && pressed && sk.v > 12 && Math.random() < dt * 20) puff(sk.x - 1, sk.y, 1, 2, -2, 1);
-      if (state === "landed" && sk.x > 560 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
+      if (state === "landed" && sk.x > HUT_X - 60 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
     }
 
     drawParts(dt);
@@ -805,15 +838,15 @@
       hint(pressed ? "Landung …" : "fliegen lassen – zur Landung drücken!", 2, { size: 28, color: INK, alpha: pressed ? 1 : pulse });
       return;
     }
-    if (state === "landed" || state === "crashed" || state === "result" || state === "hut") {
+    if (["landed", "crashed", "result", "hut", "roof", "drop"].includes(state)) {
       if (!result) return;
       if (result.landed) {
         text(result.distance.toFixed(1).replace(".", ",") + " m", cx, top(10), sz(48), { halo: true });
         const d = result.distance;
-        const say = result.hut ? "VOLL IN DIE HÜTTE GEBRETTERT!" : d < 20 ? "Hüpfer. Immerhin gestanden!" : d < 60 ? "Ausbaufähig …" : d < 110 ? "Gar nicht schlecht!" : d < 170 ? "Starker Sprung!" : d < 240 ? "Wahnsinn!" : d < 300 ? "Abgehoben! Weltrekord-Verdacht!" : "Über 300 m?! Ab zur Hütte, Legende!";
+        const say = result.hut ? "VOLL IN DIE HÜTTE GEBRETTERT!" : result.roof ? "Auf dem Dach gelandet! Respekt!" : d > HUT_X - EDGE ? "Über die Hütte geflogen! Legende!" : d < 20 ? "Hüpfer. Immerhin gestanden!" : d < 60 ? "Ausbaufähig …" : d < 110 ? "Gar nicht schlecht!" : d < 170 ? "Starker Sprung!" : d < 240 ? "Wahnsinn!" : d < 300 ? "Abgehoben! Weltrekord-Verdacht!" : "Über 300 m?! Ab zur Hütte, Legende!";
         text(say, cx, top(19), sz(28), { halo: true });
       } else {
-        text("Voll auf die Schnauzn!", cx, top(10), sz(36), { halo: true, rot: -0.04 });
+        text(result.roof ? "Bruchlandung auf dem Dach!" : "Voll auf die Schnauzn!", cx, top(10), sz(36), { halo: true, rot: -0.04 });
         if (state === "crashed") hint("(bei der Landung gedrückt halten)", 2, { size: 24 });
       }
     }
@@ -884,7 +917,7 @@
     toReady() { resetRun(); state = "ready"; Object.assign(cam, homeCam()); },
     state: () => state,
     makePaper: (w, h) => makePaper(w, h),
-    _dbg: () => ({ state, pop: popQuality, pressed, rel: releaseX, x: sk.x, y: sk.y, ground: groundY(sk.x), v: sk.v, vy: sk.vy, result }),
+    _dbg: () => ({ surf: Math.max(groundY(sk.x), roofTop(sk.x) !== null && sk.y >= landY(HUT_X) + EAVE_H - 0.6 ? landY(HUT_X) + roofTop(sk.x) : -1e9), state, pop: popQuality, pressed, rel: releaseX, x: sk.x, y: sk.y, ground: groundY(sk.x), v: sk.v, vy: sk.vy, result }),
   };
 
   resetRun();
