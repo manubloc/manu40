@@ -26,7 +26,7 @@
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//manu40//DE", "BEGIN:VEVENT",
     "UID:manu40-" + C.icsStart + "@invite", "DTSTAMP:20261208T000000Z",
     "DTSTART:" + C.icsStart, "DTEND:" + C.icsEnd,
-    "SUMMARY:" + C.host + "s " + C.age + ". Geburtstag – " + C.motto,
+    "SUMMARY:Reinfeiern in " + C.host + "s " + C.age + "er – " + C.motto,
     "LOCATION:" + (C.street + " (" + C.floor + ")\\, " + C.city),
     "DESCRIPTION:Motto: " + C.motto + "\\n" + C.ageLimit,
     "END:VEVENT", "END:VCALENDAR",
@@ -52,8 +52,8 @@
       await img.decode();
       g.save(); g.translate(880, 190); g.rotate(0.1); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.drawImage(img, -104, -128); g.restore();
     } catch (e) { console.warn(e); }
-    T("Einladung zum 40er", 90, 450, 104, { rot: -0.015 });
-    T("von " + C.host, 90, 570, 104, { rot: -0.01 });
+    T("Einladung zum Reinfeiern", 90, 450, 96, { rot: -0.015 });
+    T("in " + C.host + "s 40er", 90, 565, 104, { rot: -0.01 });
     L([[90, 640], [400, 636], [700, 642], [990, 637]], 3);
     const rows = [["Wann", C.dateLabel], ["", C.timeLabel], ["Wo", C.street + ", " + C.floor], ["", C.city], ["Motto", C.motto], ["Mindestalter", C.ageLimit]];
     let y = 750;
