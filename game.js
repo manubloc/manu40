@@ -8,7 +8,7 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
-  const HUT_X = 608;            // Après-Ski-Hütte am Ende des Auslaufs
+  const HUT_X = 595;            // Après-Ski-Hütte am Ende des Auslaufs
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
@@ -583,7 +583,7 @@
     if (pressed || releaseX == null) { q = 0; popQuality = "zu spät abgesprungen!"; sk.v *= 0.7; } // stolpert über die Kante
     else {
       const d = EDGE - releaseX;
-      q = d <= 3 ? 1 - d * 0.012 : d <= 8 ? 0.964 - (d - 3) / 5 * 0.134 : d <= 15 ? 0.83 - (d - 8) / 7 * 0.43 : Math.max(0, 0.4 - (d - 15) / 18 * 0.4);
+      q = d <= 3 ? 1 - d * 0.008 : d <= 8 ? 0.976 - (d - 3) / 5 * 0.146 : d <= 15 ? 0.83 - (d - 8) / 7 * 0.43 : Math.max(0, 0.4 - (d - 15) / 18 * 0.4);
       popQuality = d <= 3 ? "perfekter Absprung!" : d <= 8 ? "guter Absprung" : d <= 15 ? "etwas früh" : "viel zu früh aufgerichtet";
     }
     if (sk.v < 14) popQuality = "viel zu langsam – in die Hocke!";
@@ -645,7 +645,7 @@
       if (sk.x >= EDGE) launch();
     } else if (state === "air") {
       const sp = Math.hypot(sk.vx, sk.vy);
-      const q = sk.q || 0, kL = pressed ? 0 : 0.0051 * Math.min(1, q + 0.1) * Math.exp(-(sk.ft = (sk.ft || 0) + dt) * (1 - q) * 0.45), kD = pressed ? 0.008 : 0.0013 + 0.0045 * (1 - q);
+      const q = sk.q || 0, kL = pressed ? 0 : 0.0051 * Math.min(1, q + 0.1) * Math.exp(-(sk.ft = (sk.ft || 0) + dt) * (1 - q) * 0.36), kD = pressed ? 0.008 : 0.0013 + 0.0045 * (1 - q);
       sk.vx += (-kD * sp * sk.vx - kL * sp * sk.vy) * dt;
       sk.vy += (-G - kD * sp * sk.vy + kL * sp * sk.vx) * dt;
       sk.x += sk.vx * dt; sk.y += sk.vy * dt;
@@ -663,7 +663,7 @@
       if (sk.y <= floor + 0.01 && now - crashAt > 1.6 && (!skiParts || skiParts.every(p => p.rest))) finish();
     } else if (state === "landed" || state === "crashed") {
       const a = slopeAt(landY, sk.x);
-      const brake = state === "crashed" ? 0.35 * G : (sk.x > 572 ? (sk.x > HUT_X - 30 ? 3.5 * G : 0.7 * G) : 0.03 * G);
+      const brake = state === "crashed" ? 0.35 * G : (sk.x > 560 ? (sk.x > HUT_X - 30 ? 3.5 * G : 0.7 * G) : 0.03 * G);
       sk.v += (-G * Math.sin(a) - brake * Math.cos(a) - 0.002 * sk.v * sk.v) * dt;
       if (sk.v < 0.05) sk.v = 0;
       if (sk.x > HUT_X - 17) { sk.x = HUT_X - 17; sk.v = 0; } // bleibt vor der Hütte stehen
@@ -697,7 +697,7 @@
       const viewH = H / S;
       ty = clamp(cam.y, sk.y - viewH * 0.12, sk.y + viewH * 0.2);
       if (state === "crashed" || state === "landed" || state === "result" || state === "hut") ty = sk.y - viewH * 0.1; // über der Ergebnis-Karte
-      if ((state === "landed" || state === "result" || state === "hut") && result && result.landed && sk.x > 540) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
+      if ((state === "landed" || state === "result" || state === "hut") && result && result.landed && sk.x > 525) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
       if (state === "inrun") ty = Math.min(ty, homeCam().y);
     }
     const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
@@ -758,7 +758,7 @@
       }
       drawSkierAt(sk.x, sk.y, ang, P, { scarf: state !== "teaser" && state !== "ready", poles: true });
       if (state === "inrun" && pressed && sk.v > 12 && Math.random() < dt * 20) puff(sk.x - 1, sk.y, 1, 2, -2, 1);
-      if (state === "landed" && sk.x > 572 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
+      if (state === "landed" && sk.x > 560 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
     }
 
     drawParts(dt);
