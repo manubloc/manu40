@@ -330,7 +330,8 @@
   }
 
   // Wer schon mal gelandet ist, darf die Karte jederzeit umdrehen
-  const unlock = () => { $("toBack").hidden = !(Store.best() && Store.name()); };
+  // nur freischalten – sichtbar ist der Link nur auf der Startansicht (game.js)
+  const unlock = () => { $("toBack").dataset.ok = Store.best() && Store.name() ? "1" : ""; };
   unlock();
 
   // Startzustand Rückseite

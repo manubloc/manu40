@@ -49,8 +49,8 @@ body {
   cursor: pointer;
 }
 .corner {
-  position: absolute; right: 10px; bottom: 8px; z-index: 2;
-  font: 400 24px var(--hand); color: var(--ink-soft);
+  position: absolute; left: 50%; transform: translateX(-50%); top: calc(min(100vw, 66vh) * 0.29); z-index: 2; white-space: nowrap;
+  font: 400 24px var(--hand); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px;
   background: none; border: 0; padding: 6px 8px; cursor: pointer;
 }
 .result-panel {

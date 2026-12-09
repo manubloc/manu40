@@ -868,6 +868,9 @@
       now += dt; acc += dt; boilT += dt;
       if (boilT > 0.14) { boilT = 0; boil = (boil + 1) % 3; }
       while (acc >= DT) { physics(DT); acc -= DT; }
+      const tb = document.getElementById("toBack");
+      const showTb = tb.dataset.ok === "1" && (state === "teaser" || state === "ready");
+      if (tb.hidden === showTb) tb.hidden = !showTb;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
       render(dt);
     }
