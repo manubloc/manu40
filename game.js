@@ -8,7 +8,7 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
-  const HUT_X = 338;            // Après-Ski-Hütte am Ende des Auslaufs
+  const HUT_X = 478;            // Après-Ski-Hütte am Ende des Auslaufs
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
@@ -38,7 +38,7 @@
   // ---------- Gelände
   const INRUN = catmull([[-60, 58], [0, 58], [6, 58], [12, 54.5], [60, 20], [72, 11.5], [80, 9.6], [EDGE, 11.2]], 16);
   const LAND = catmull([[EDGE, 11.2], [EDGE + 0.6, 6], [92, 5], [100, 2], [115, -6], [140, -22], [170, -41], [200, -60],
-    [225, -74], [245, -81], [265, -84], [300, -85], [520, -85]], 16);
+    [240, -85], [280, -110], [320, -133], [360, -152], [395, -163], [420, -167], [460, -168], [720, -168]], 16);
 
   function sampleY(path, x) {
     let lo = 0, hi = path.length - 1;
@@ -75,17 +75,17 @@
   const trees = [];
   function addTree(x, layer, size) { trees.push({ x, layer, size, seed: (rnd() * 1e6) | 0 }); }
   // hinter der Piste (Tiefe)
-  for (let x = -20; x < 470; x += 3 + rnd() * 6) {
+  for (let x = -20; x < 620; x += 3 + rnd() * 6) {
     if (x > EDGE - 4 && x < EDGE + 6) continue;
     const layer = rnd() < 0.5 ? 2 : 1;
     addTree(x + rnd() * 2, layer, 0.8 + rnd() * 0.5);
   }
   // ferner bewaldeter Rücken
-  for (let x = -40; x < 500; x += 2 + rnd() * 3.5) addTree(x, 3, 0.8 + rnd() * 0.5);
+  for (let x = -40; x < 640; x += 2 + rnd() * 3.5) addTree(x, 3, 0.8 + rnd() * 0.5);
   // Vordergrund (vor der Piste)
-  for (let x = -30; x < 500; x += 9 + rnd() * 14) addTree(x, -1, 0.75 + rnd() * 0.45);
+  for (let x = -30; x < 640; x += 9 + rnd() * 14) addTree(x, -1, 0.75 + rnd() * 0.45);
   // direkt neben der Spur
-  [-8, -3, 20, 33, 47, 70, 112, 150, 178, 236, 258, 285, 368, 384].forEach(x => addTree(x + rnd() * 3, 0, 0.9 + rnd() * 0.4));
+  [-8, -3, 20, 33, 47, 70, 112, 150, 178, 236, 258, 290, 318, 352, 377, 404, 432, 520, 545].forEach(x => addTree(x + rnd() * 3, 0, 0.9 + rnd() * 0.4));
   for (let i = trees.length - 1; i >= 0; i--) if (trees[i].layer <= 0 && Math.abs(trees[i].x - HUT_X) < 34) trees.splice(i, 1);
   trees.sort((a, b) => b.layer - a.layer);
 
@@ -364,7 +364,7 @@
     }
 
     // Weitenmarken
-    for (const d of [60, 80, 100, 120, 140, 160]) {
+    for (const d of [50, 100, 150, 200, 250, 300]) {
       const x = EDGE + d; if (x < x0 || x > x1) continue;
       const y = landY(x);
       wline([[x, y], [x, y + 2.8]], { w: 1.2 });
@@ -578,15 +578,18 @@
 
   function launch() {
     const ang = slopeAt(inrunY, EDGE - 0.2);
-    let pop;
-    if (pressed || releaseX == null) { pop = 0.12; popQuality = "zu spät losgelassen"; }
+    // Absprung-Qualität: ganz knapp vor der Kante loslassen = perfekt
+    let q;
+    if (pressed || releaseX == null) { q = 0; popQuality = "zu spät abgesprungen!"; sk.v *= 0.7; } // stolpert über die Kante
     else {
       const d = EDGE - releaseX;
-      pop = d <= 6 ? 1 : Math.max(0, 1 - (d - 6) / 22);
-      popQuality = d <= 6 ? "perfekter Absprung!" : d <= 14 ? "guter Absprung" : "zu früh aufgerichtet";
+      q = d <= 4 ? 1 : d <= 12 ? 1 - (d - 4) / 8 * 0.65 : Math.max(0, 0.35 - (d - 12) / 18 * 0.35);
+      popQuality = d <= 4 ? "perfekter Absprung!" : d <= 12 ? "guter Absprung" : "viel zu früh aufgerichtet";
     }
-    popShowUntil = now + 1.4;
-    const P = 3.6 * pop;
+    if (sk.v < 14) popQuality = "viel zu langsam – in die Hocke!";
+    sk.q = q;
+    popShowUntil = now + 1.6;
+    const P = 8 * q;
     sk.vx = sk.v * Math.cos(ang) - Math.sin(ang) * P;
     sk.vy = sk.v * Math.sin(ang) + Math.cos(ang) * P;
     sk.x = EDGE; sk.y = inrunY(EDGE) + 0.05;
@@ -621,7 +624,7 @@
   function physics(dt) {
     if (state === "inrun") {
       const a = slopeAt(inrunY, sk.x);
-      const k = pressed ? 0.0011 : 0.005;
+      const k = pressed ? 0.0009 : 0.03;   // aufrecht bremst stark
       sk.v += (-G * Math.sin(a) - 0.03 * G * Math.cos(a) - k * sk.v * sk.v) * dt;
       sk.v = Math.max(sk.v, 1.5);
       sk.x += sk.v * Math.cos(a) * dt;
@@ -630,16 +633,17 @@
       if (sk.x >= EDGE) launch();
     } else if (state === "air") {
       const sp = Math.hypot(sk.vx, sk.vy);
-      const kL = pressed ? 0.0006 : 0.0019, kD = pressed ? 0.005 : 0.0018;
+      const q = sk.q || 0, kL = pressed ? 0 : 0.0046 * q, kD = pressed ? 0.008 : 0.0013 + 0.0045 * (1 - q);
       sk.vx += (-kD * sp * sk.vx - kL * sp * sk.vy) * dt;
       sk.vy += (-G - kD * sp * sk.vy + kL * sp * sk.vx) * dt;
       sk.x += sk.vx * dt; sk.y += sk.vy * dt;
       if (sk.x > EDGE + 0.8 && sk.y <= landY(sk.x)) touchdown();
     } else if (state === "landed" || state === "crashed") {
       const a = slopeAt(landY, sk.x);
-      const brake = state === "crashed" ? 0.35 * G : (sk.x > 262 ? (sk.x > HUT_X - 26 ? 2.2 * G : 0.55 * G) : 0.03 * G);
+      const brake = state === "crashed" ? 0.35 * G : (sk.x > 405 ? (sk.x > HUT_X - 40 ? 3.5 * G : 0.7 * G) : 0.03 * G);
       sk.v += (-G * Math.sin(a) - brake * Math.cos(a) - 0.002 * sk.v * sk.v) * dt;
       if (sk.v < 0.05) sk.v = 0;
+      if (sk.x > HUT_X - 17) { sk.x = HUT_X - 17; sk.v = 0; } // bleibt vor der Hütte stehen
       sk.x += sk.v * Math.cos(a) * dt; sk.y = landY(sk.x); sk.ang = a;
       if (state === "crashed" && Math.random() < dt * 25 && sk.v > 3) puff(sk.x + 1.5, sk.y, 2, 4, sk.v * 0.3, 2);
       if (skiParts) for (const p of skiParts) {
@@ -670,7 +674,7 @@
       const viewH = H / S;
       ty = clamp(cam.y, sk.y - viewH * 0.12, sk.y + viewH * 0.2);
       if (state === "crashed" || state === "landed" || state === "result") ty = sk.y - viewH * 0.1; // über der Ergebnis-Karte
-      if ((state === "landed" || state === "result") && result && result.landed && sk.x > 240) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
+      if ((state === "landed" || state === "result") && result && result.landed && sk.x > 400) tx = Math.min((sk.x + HUT_X + 6) / 2, sk.x + W / S / 2 - 8);
       if (state === "inrun") ty = Math.min(ty, homeCam().y);
     }
     const f = 1 - Math.exp(-dt * (state === "air" ? 3.2 : 2.4));
@@ -722,7 +726,7 @@
       }
       drawSkierAt(sk.x, sk.y, ang, P, { scarf: state !== "teaser" && state !== "ready", poles: true });
       if (state === "inrun" && pressed && sk.v > 12 && Math.random() < dt * 20) puff(sk.x - 1, sk.y, 1, 2, -2, 1);
-      if (state === "landed" && sk.x > 262 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
+      if (state === "landed" && sk.x > 405 && sk.v > 2 && Math.random() < dt * 40) puff(sk.x + 0.8, sk.y, 2, 4, sk.v * 0.4, 2);
     }
 
     drawParts(dt);
@@ -773,7 +777,9 @@
       if (!result) return;
       if (result.landed) {
         text(result.distance.toFixed(1).replace(".", ",") + " m", cx, top(10), sz(48), { halo: true });
-        text("Gelandet!", cx, top(19), sz(28), { halo: true });
+        const d = result.distance;
+        const say = d < 20 ? "Hüpfer. Immerhin gestanden!" : d < 60 ? "Ausbaufähig …" : d < 110 ? "Gar nicht schlecht!" : d < 170 ? "Starker Sprung!" : d < 230 ? "Wahnsinn!" : "Abgehoben! Weltrekord-Verdacht!";
+        text(say, cx, top(19), sz(28), { halo: true });
       } else {
         text("Voll auf die Schnauzn!", cx, top(10), sz(36), { halo: true, rot: -0.04 });
         if (state === "crashed") hint("(bei der Landung gedrückt halten)", 2, { size: 24 });
