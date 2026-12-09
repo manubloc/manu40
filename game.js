@@ -8,7 +8,7 @@
   const PAPER = "#fdfcf8";
   const VIEW_W = 84;            // sichtbare Breite in Metern
   const EDGE = 88;              // Absprungkante (x)
-  const HUT_X = 595;            // Après-Ski-Hütte am Ende des Auslaufs
+  const HUT_X = 601;            // Après-Ski-Hütte am Ende des Auslaufs
   const G = 9.81;
 
   let W = 0, H = 0, DPR = 1, S = 4; // S = Pixel pro Meter
