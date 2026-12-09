@@ -111,6 +111,9 @@ h2 { margin: 6px 0 8px; font-size: 37px; font-weight: 400; }
 .myscore b { font-size: 34px; }
 
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.choice.three { grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+#bringWhat { width: 100%; font: 400 29px var(--hand); color: var(--ink); background: transparent; border: 0; border-bottom: 2px solid var(--ink); padding: 4px 2px; outline: none; border-radius: 0; }
+#bringRow.hide { display: none; }
 .sk-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
   min-height: 46px; padding: 6px 12px;

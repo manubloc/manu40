@@ -222,7 +222,13 @@
   $("pMinus").onclick = () => setPersons(persons - 1);
   $("pPlus").onclick = () => setPersons(persons + 1);
   function attValue() { const el = form.querySelector('input[name="att"]:checked'); return el ? el.value : null; }
-  function syncPersons() { $("personsRow").classList.toggle("hide", attValue() === "no"); }
+  function bringValue() { const el = form.querySelector('input[name="bring"]:checked'); return el ? el.value : ""; }
+  function syncPersons() {
+    const no = attValue() === "no";
+    $("personsRow").classList.toggle("hide", no);
+    $("bringRow").classList.toggle("hide", no);
+    $("bringWhat").hidden = !bringValue();
+  }
   form.addEventListener("change", syncPersons);
 
   function showForm(prefill) {
@@ -231,6 +237,8 @@
       $("name").value = prefill.name || "";
       $("msg").value = prefill.message || "";
       setPersons(prefill.persons || 1);
+      const br = form.querySelector(`input[name="bring"][value="${prefill.bring || ""}"]`); if (br) br.checked = true;
+      $("bringWhat").value = prefill.bringWhat || "";
       const r = form.querySelector(`input[name="att"][value="${prefill.attending ? "yes" : "no"}"]`);
       if (r) r.checked = true;
     }
@@ -241,7 +249,7 @@
     const first = p.name.split(" ")[0];
     $("thanksTitle").textContent = p.attending ? `Juhu, ${first}!` : `Schade, ${first}!`;
     $("thanksText").textContent = p.attending
-      ? `Du bist dabei${p.persons > 1 ? ` – mit ${p.persons} Personen` : ""}. Ich freu mich riesig!`
+      ? `Du bist dabei${p.persons > 1 ? ` – mit ${p.persons} Personen` : ""}${p.bring ? ` und bringst was ${p.bring === "süß" ? "Süßes" : "Salziges"} mit` : ""}. Ich freu mich riesig!`
       : `Danke fürs Bescheidgeben – wir trinken einen auf dich.`;
   }
   $("edit").onclick = () => showForm(Store.profile());
@@ -253,7 +261,8 @@
     $("err").textContent = "";
     if (!att) { $("err").textContent = "Sag kurz, ob du kommst."; return; }
     if (name.length < 2) { $("err").textContent = "Bitte trag deinen Namen ein."; $("name").focus(); return; }
-    const p = { name, attending: att === "yes", persons: att === "yes" ? persons : 0, message: $("msg").value.trim() };
+    const yes = att === "yes", bring = yes ? bringValue() : "";
+    const p = { name, attending: yes, persons: yes ? persons : 0, message: $("msg").value.trim(), bring, bringWhat: bring ? $("bringWhat").value.trim() : "" };
     const btn = $("send"); btn.disabled = true; btn.querySelector("span").textContent = "sende …";
     try {
       await Store.submitRsvp(p);

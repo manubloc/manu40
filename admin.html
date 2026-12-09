@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Gästeliste · Manu 40</title>
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=30">
   <style>
     body { overflow: auto; }
     .sheet { max-width: 520px; margin: 18px auto; padding: 22px 20px 30px; background: var(--paper); border-radius: 6px;
@@ -14,6 +14,7 @@
     .stats b { display: block; font-size: 40px; line-height: 1; }
     .stats span { color: var(--ink-soft); font-size: 18px; }
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+    .bring { font-size: 21px; margin-top: 2px; }
     .del { font: 400 20px var(--hand); background: none; border: 0; padding: 2px 0; color: #9a3b33; text-decoration: underline; cursor: pointer; }
     .tabs .sk-btn { font-size: 24px; padding: 6px 4px; }
     .g { padding: 7px 2px; border-bottom: 1px dashed rgba(0,0,0,.18); }
@@ -38,7 +39,7 @@
     <div class="rule"></div>
     <div id="out" class="muted">lädt …</div>
   </div>
-  <script src="config.js?v=25"></script>
+  <script src="config.js?v=30"></script>
   <script>
   (function () {
     const C = window.INVITE_CONFIG, out = document.getElementById("out");
@@ -65,6 +66,7 @@
       meta += when(g.updated_at);
       const del = kind === "board" ? "Sprünge löschen" : kind === "open" ? "löschen" : "Antwort löschen";
       return `<div class="g"><div class="top"><span class="nm">${esc(g.name)}</span><span class="meta">${meta}</span></div>
+        ${g.bring ? `<div class="bring">bringt mit: ${esc(g.bring.replace(/^süß/, "Süßes").replace(/^salzig/, "Salziges"))}</div>` : ""}
         ${g.message ? `<div class="msg">${esc(g.message)}</div>` : ""}
         <button class="del" data-id="${g.id}" data-kind="${kind}" data-name="${esc(g.name)}">${del}</button></div>`;
     }
@@ -78,7 +80,7 @@
       out.className = "";
       out.innerHTML = `
         <div class="stats"><div><b>${persons}</b><span>Personen</span></div><div><b>${yes.length}</b><span>Zusagen</span></div><div><b>${no.length}</b><span>Absagen</span></div></div>
-        <p class="muted" style="text-align:center;margin:4px 0 10px;font-size:22px">${data.players} haben gespielt · ${data.jumps} Sprünge</p>
+        <p class="muted" style="text-align:center;margin:4px 0 10px;font-size:22px">${data.players} haben gespielt · ${data.jumps} Sprünge<br>Mitbringsel: ${yes.filter(g => (g.bring || "").startsWith("süß")).length}× Süßes · ${yes.filter(g => (g.bring || "").startsWith("salzig")).length}× Salziges</p>
         <div class="tabs">${tabBtn("yes", "Kommen", yes.length)}${tabBtn("no", "Absagen", no.length)}${tabBtn("open", "Offen", open.length)}${tabBtn("board", "Highscore", board.length)}</div>
         ${tab === "open" ? `<p class="muted" style="font-size:22px;margin:0 0 6px">Haben gespielt und sich eingetragen, aber noch nicht geantwortet.</p>` : ""}
         ${list.length ? list.map(g => row(g, tab)).join("") : `<p class="muted">Noch niemand.</p>`}`;

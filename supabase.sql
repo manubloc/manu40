@@ -9,6 +9,7 @@ create table if not exists public.guests (
   attending  boolean not null,
   persons    smallint not null default 1 check (persons between 0 and 10),
   message    text check (char_length(message) <= 300),
+  bring      text check (char_length(bring) <= 100),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -28,18 +29,19 @@ alter table public.scores enable row level security;
 revoke all on public.guests from anon, authenticated;
 revoke all on public.scores from anon, authenticated;
 
--- Zusage / Absage (pro Gerät, kann geändert werden)
+-- Zusage / Absage (pro Gerät, kann geändert werden); p_bring = 'süß: Muffins' o. ä.
 create or replace function public.submit_rsvp(
-  p_device uuid, p_name text, p_attending boolean, p_persons int, p_message text default null)
+  p_device uuid, p_name text, p_attending boolean, p_persons int, p_message text default null, p_bring text default null)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  insert into guests (device_id, name, attending, persons, message)
+  insert into guests (device_id, name, attending, persons, message, bring)
   values (p_device, left(trim(p_name), 40), p_attending,
           case when p_attending then greatest(1, least(coalesce(p_persons, 1), 10)) else 0 end,
-          nullif(left(trim(coalesce(p_message, '')), 300), ''))
+          nullif(left(trim(coalesce(p_message, '')), 300), ''),
+          case when p_attending then nullif(left(trim(coalesce(p_bring, '')), 100), '') end)
   on conflict (device_id) do update set
     name = excluded.name, attending = excluded.attending, persons = excluded.persons,
-    message = excluded.message, updated_at = now();
+    message = excluded.message, bring = excluded.bring, updated_at = now();
 end $$;
 
 -- Sprung eintragen
@@ -69,10 +71,10 @@ language sql stable security definer set search_path = public as $$
   limit greatest(1, least(coalesce(p_limit, 300), 500));
 $$;
 
-revoke all on function public.submit_rsvp(uuid, text, boolean, int, text) from public;
+revoke all on function public.submit_rsvp(uuid, text, boolean, int, text, text) from public;
 revoke all on function public.submit_score(uuid, text, numeric, numeric) from public;
 revoke all on function public.leaderboard(uuid, int) from public;
-grant execute on function public.submit_rsvp(uuid, text, boolean, int, text) to anon, authenticated;
+grant execute on function public.submit_rsvp(uuid, text, boolean, int, text, text) to anon, authenticated;
 grant execute on function public.submit_score(uuid, text, numeric, numeric) to anon, authenticated;
 grant execute on function public.leaderboard(uuid, int) to anon, authenticated;
 
@@ -102,7 +104,7 @@ begin
   end if;
   return json_build_object(
     'guests', coalesce((select json_agg(json_build_object(
-        'id', g.device_id, 'name', g.name, 'attending', g.attending, 'persons', g.persons, 'message', g.message,
+        'id', g.device_id, 'name', g.name, 'attending', g.attending, 'persons', g.persons, 'message', g.message, 'bring', g.bring,
         'updated_at', g.updated_at,
         'best', (select max(points) from scores s where s.device_id = g.device_id))
         order by g.attending desc, g.updated_at desc) from guests g), '[]'::json),

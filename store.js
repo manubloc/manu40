@@ -52,6 +52,7 @@
       await rpc("submit_rsvp", {
         p_device: device, p_name: p.name, p_attending: p.attending,
         p_persons: p.attending ? p.persons : 0, p_message: p.message || null,
+        p_bring: p.bring ? (p.bring + (p.bringWhat ? ": " + p.bringWhat : "")) : null,
       });
     },
     async submitScore(name, points, distance) {
