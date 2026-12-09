@@ -12,6 +12,7 @@ window.INVITE_CONFIG = {
   floor: "3. OG",
   city: "78467 Konstanz",
   motto: "Après-Ski",
+  mapsUrl: "https://maps.app.goo.gl/T8WDZsD8zeipjNaL7",
   ageLimit: "18 Jahre",
 
   // Kalendereintrag (lokale Zeit)

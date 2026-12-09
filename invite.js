@@ -18,7 +18,8 @@
   $("fAge").textContent = C.ageLimit;
   // handgezeichneter, leicht wackeliger Zwinker-Smiley
   $("fAge").insertAdjacentHTML("beforeend", '<svg class="smiley" viewBox="0 0 40 40" aria-label="Zwinker-Smiley"><path d="M20 3.5 C30 3 37 10 36.5 20 C36 30 29 37 19.5 36.5 C10 36 3.5 29.5 4 19.5 C4.5 10.5 10.5 4 20.5 3.8"/><path d="M12.5 15.5 C13 14.8 14.6 14.6 15.4 15.6"/><path d="M25 13.5 L25.3 18"/><path d="M11 24 C14 30 25 31.5 29.5 23.5"/></svg>');
-  $("fMap").href = "https://maps.google.com/?q=" + encodeURIComponent(C.street + ", " + C.city);
+  $("fMap").href = C.mapsUrl || "https://maps.google.com/?q=" + encodeURIComponent(C.street + ", " + C.city);
+  $("fMap2").href = $("fMap").href;
   $("demoNote").hidden = Store.remote;
 
   const ics = [
