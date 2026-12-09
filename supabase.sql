@@ -36,7 +36,7 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   insert into guests (device_id, name, attending, persons, message, bring)
   values (p_device, left(trim(p_name), 40), p_attending,
-          case when p_attending then greatest(1, least(coalesce(p_persons, 1), 10)) else 0 end,
+          case when p_attending then greatest(1, least(coalesce(p_persons, 1), 4)) else 0 end,
           nullif(left(trim(coalesce(p_message, '')), 300), ''),
           case when p_attending then nullif(left(trim(coalesce(p_bring, '')), 100), '') end)
   on conflict (device_id) do update set

@@ -219,7 +219,7 @@
   // ---- Formular
   let persons = 1;
   const form = $("rsvp");
-  function setPersons(n) { persons = Math.max(1, Math.min(8, n)); $("persons").textContent = persons; }
+  function setPersons(n) { persons = Math.max(1, Math.min(4, n)); $("persons").textContent = persons; }
   $("pMinus").onclick = () => setPersons(persons - 1);
   $("pPlus").onclick = () => setPersons(persons + 1);
   function attValue() { const el = form.querySelector('input[name="att"]:checked'); return el ? el.value : null; }
