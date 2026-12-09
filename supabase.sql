@@ -18,8 +18,8 @@ create table if not exists public.scores (
   id         bigint generated always as identity primary key,
   device_id  uuid not null,
   name       text not null check (char_length(name) between 1 and 40),
-  points     numeric(6,1) not null check (points between 0 and 400),
-  distance   numeric(6,1) not null check (distance between 0 and 400),
+  points     numeric(6,1) not null check (points between 0 and 800),
+  distance   numeric(6,1) not null check (distance between 0 and 800),
   created_at timestamptz not null default now()
 );
 create index if not exists scores_device_idx on public.scores (device_id, points desc);
