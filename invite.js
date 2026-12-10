@@ -155,9 +155,10 @@
     list.sort((a, b) => b.points - a.points);
     const li = (x, i) => `<li class="${x.ghost ? "ghost" : ""}" ${x.ghost ? 'role="button" tabindex="0" data-me="1"' : ""}><span class="rk">${i + 1}.</span><span class="nm">${esc(x.name)}</span><span class="pt">${fmt(x.points)}</span></li>`;
     const gi = list.findIndex(x => x.ghost);
-    let top = list.slice(0, 5).map(li).join("");
-    if (gi >= 5) top += `<li class="gap">. . .</li>` + li(list[gi], gi);
-    $("rpTop").innerHTML = top;
+    // ganze Liste, scrollbar, eigener Platz in die Mitte gescrollt
+    $("rpTop").innerHTML = list.map(li).join("");
+    const meLi = $("rpTop").querySelector("li.ghost");
+    if (meLi) requestAnimationFrame(() => { const box = $("rpTop"); box.scrollTop = Math.max(0, meLi.offsetTop - box.clientHeight / 2 + meLi.offsetHeight / 2); });
     $("rpNext").querySelector("span").textContent = "Lieber Après-Ski";
     $("rpName").hidden = true;
     const meRow = $("rpTop").querySelector("[data-me]");

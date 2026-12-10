@@ -63,7 +63,7 @@ body {
 @keyframes rp-in { from { transform: translateY(30px) rotate(1deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .rp-rank { margin: 0 0 6px; font-size: 29px; line-height: 1.15; text-align: center; }
 .rp-rank b { font-size: 34px; }
-.rp-top { list-style: none; margin: 0 0 10px; padding: 0; }
+.rp-top { list-style: none; margin: 0 0 10px; padding: 0; max-height: 168px; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; border-top: 1px dashed rgba(0,0,0,.14); }
 .rp-top li { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; font-size: 25px; padding: 1px 4px; border-bottom: 1px dashed rgba(0,0,0,.14); }
 .rp-top li .rk { color: var(--ink-soft); text-align: right; }
 .rp-top li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
